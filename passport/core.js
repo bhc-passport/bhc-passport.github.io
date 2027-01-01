@@ -357,6 +357,38 @@
     } catch (e) { if (o.onstart) o.onstart(); tm = setTimeout(end, read); }
     return h;
   };
+  /* ───────── 뿌링이 목소리 파일 (v16) ─────────
+     미리 만들어 둔 음성 파일(assets/voice/*.mp3)을 재생한다. 휴대폰 읽어 주기 목소리보다 자연스럽고,
+     파일이 앱에 들어 있어서 쓸 때마다 드는 비용이 없다. 소리는 화면을 한 번 누른 뒤부터 나온다(휴대폰 규칙). */
+  var CLIPS = {};
+  PP.clipLoad = function (url) {
+    if (CLIPS[url]) return CLIPS[url];
+    CLIPS[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error('clip'); return r.arrayBuffer(); })
+      .then(function (ab) {
+        PP.audioUnlock(); if (!AC) throw new Error('no audio');
+        return new Promise(function (ok, no) { var p = AC.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); });
+      });
+    CLIPS[url].catch(function () { delete CLIPS[url]; });
+    return CLIPS[url];
+  };
+  // 재생: o = { onstart, onend, mute, fallbackMs }. 파일을 못 받거나 소리가 막혀 있으면 fallbackMs 뒤에 onend
+  PP.clipPlay = function (url, o) {
+    o = o || {};
+    var fin = false, src = null, tm = 0, h = { stop: function () { fin = true; clearTimeout(tm); try { if (src) src.stop(); } catch (e) { } }, sound: false };
+    var end = function () { if (fin) return; fin = true; clearTimeout(tm); if (o.onend) o.onend(); };
+    var quiet = function () { if (fin) return; if (o.onstart) o.onstart(); tm = setTimeout(end, o.fallbackMs || 3000); };
+    if (o.mute || !AC || AC.state !== 'running') { quiet(); return h; }
+    PP.clipLoad(url).then(function (buf) {
+      if (fin) return;
+      if (!AC || AC.state !== 'running') return quiet();
+      src = AC.createBufferSource(); src.buffer = buf;
+      var g = AC.createGain(); g.gain.value = 1; src.connect(g); g.connect(AC.destination);
+      src.onended = function () { setTimeout(end, 250); };
+      src.start(0); h.sound = true; if (o.onstart) o.onstart();
+      tm = setTimeout(end, buf.duration * 1000 + 2500);   // 끝났다는 신호가 안 와도
+    }, quiet);
+    return h;
+  };
   // 아이폰은 사람이 누른 순간에 한 번 말을 시작해 둬야 나중에 목소리가 나온다
   PP.sayPrime = function () {
     try { if ('speechSynthesis' in window) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ko-KR'; speechSynthesis.speak(u); } } catch (e) { }

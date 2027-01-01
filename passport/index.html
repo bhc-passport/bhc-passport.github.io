@@ -325,7 +325,7 @@ span.nm{border-style:solid;border-color:var(--line)}
 .tr-bar{flex:1;height:8px;border-radius:8px;background:rgba(255,255,255,.22);overflow:hidden}
 .tr-bar i{display:block;height:100%;width:100%;background:var(--y);transform-origin:left;transform:scaleX(0)}
 .tr-sec{min-width:34px;font:700 14px var(--ui);color:#fff;text-align:center}
-.tr-btn{min-height:40px;padding:6px 14px;border-radius:20px;border:1.5px solid rgba(255,255,255,.7);background:rgba(0,0,0,.25);color:#fff;font:700 14px var(--ui)}
+.tr-btn{min-height:40px;padding:6px 12px;white-space:nowrap;border-radius:20px;border:1.5px solid rgba(255,255,255,.7);background:rgba(0,0,0,.25);color:#fff;font:700 14px var(--ui)}
 .tr-guide{position:fixed;left:50%;width:min(92vw,380px);display:flex;flex-direction:column;align-items:center;transform:translateX(-50%);transition:top .45s cubic-bezier(.3,.9,.3,1),bottom .45s cubic-bezier(.3,.9,.3,1)}
 .tr-bub{position:relative;width:100%;padding:14px 16px;border-radius:18px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center}
 .tr-bub::after{content:"";position:absolute;left:50%;bottom:-10px;margin-left:-10px;border:10px solid transparent;border-bottom:0;border-top-color:#fff}
@@ -333,6 +333,8 @@ span.nm{border-style:solid;border-color:var(--line)}
 .tr-bub p.pop{animation:trpop .35s cubic-bezier(.2,.9,.3,1.3)}
 @keyframes trpop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 .tr-who{display:block;margin-bottom:2px;font:700 12px var(--ui);color:#B4530F;letter-spacing:.04em}
+.tr-who small{font-weight:500;color:#A8957C;letter-spacing:0}
+.tr-step{position:absolute;right:12px;top:10px;font:700 11.5px var(--ui);color:#B9A78A}
 .tr-pw{position:relative;margin-top:14px;width:120px;height:128px}
 .tr-pr{position:absolute;left:0;right:0;bottom:0;margin:auto;height:128px;width:auto;transform-origin:50% 100%;filter:drop-shadow(0 6px 8px rgba(0,0,0,.28))}
 .tr-pr.hop{animation:trhop .5s cubic-bezier(.3,.9,.4,1)}
@@ -396,7 +398,7 @@ span.nm{border-style:solid;border-color:var(--line)}
 <div class="mdl" id="mdl" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="안내"></div></div>
 <input type="file" id="file" accept="image/*" hidden>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
-<script src="core.js?v=17"></script>
+<script src="core.js?v=18"></script>
 <script>
 (function () {
   'use strict';
@@ -604,7 +606,7 @@ span.nm{border-style:solid;border-color:var(--line)}
       if (!document.getElementById('ag-ck').checked) { err.textContent = PP.MSG['need agree']; document.querySelector('.ag-ck').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
       d.agree = true;
       btn.disabled = true; btn.textContent = '만드는 중…';
-      PP.audioUnlock(); PP.sayPrime();   // 누른 순간에 소리·목소리를 깨워 둬야 뿌링이 안내가 들린다 (아이폰)
+      PP.audioUnlock();   // 누른 순간에 소리를 깨워 둬야 뿌링이 안내가 들린다 (아이폰)
       PP.api('register', d).then(function (j) { if (!j.again) PP.store.set(KTOUR, j.id); login(j); if (j.again) PP.toast('이미 만든 여권이 있어서 그 여권을 열었어요'); }, function (e) { err.textContent = PP.msg(e); btn.disabled = false; btn.textContent = '여권 만들기'; });
     });
   }
@@ -823,16 +825,25 @@ span.nm{border-style:solid;border-color:var(--line)}
     return '<ol class="ord-l">' + PP.orderLines(em).map(function (x) { return '<li><span>' + esc(x.name) + '</span><i>×' + x.n + '</i></li>'; }).join('') + '</ol>'
       + (em.memo ? '<p class="ord-memo">📝 ' + esc(em.memo) + '</p>' : '');
   }
-  /* ───────── 뿌링이 첫 안내 (v15): 여권을 처음 만든 직후 한 번, 15초 안에 쪽 넘기기·목차·사진과 직인·알림을 보여 준다 ─────────
-     목소리는 휴대폰에 들어 있는 한국어 읽어 주기(무료)를 높고 빠르게 해서 귀엽게. 목소리가 없으면 말풍선 글자와 시간으로 넘어간다. */
-  var KTOUR = 'pp-tour', KTMUTE = 'pp-tour-mute', TOUR = null, TLIMIT = 15000, demoDone = false;
+  /* ───────── 뿌링이 첫 안내 (v16): 여권을 처음 만든 직후 한 번, 1분 안에 여권 전체 쪽을 차례로 보여 주며 안내 ─────────
+     목소리는 미리 만들어 둔 음성 파일(assets/voice). 앱에 들어 있어 쓸 때마다 드는 비용이 없다.
+     소리가 막혀 있거나 파일을 못 받으면 말풍선 글자만 읽을 시간만큼 보여 주고 넘어간다. */
+  var VOICE = {intro: ["안녕하세요! 저는 bhc 뿌링이에요. 조리 수료 여권 쓰는 법을 알려 드릴게요.", 5.14], nav: ["[다음]을 누르거나 옆으로 밀면 쪽이 넘어가고, 가운데 쪽 번호를 누르면 목차가 나와요.", 5.52], p1a: ["여권 정보 쪽에서는 여권 사진을 넣고, 직책을 고른 뒤 서약에 서명해요.", 4.78], p1b: ["여권 정보 쪽에서는 직책을 고르고 서약에 서명해요.", 3.6], prac: ["실습을 마치고 사진을 올리면, 강사님이 GOOD 직인을 쾅! 찍어 줘요.", 5.11], man: ["메뉴마다 [📖 매뉴얼]을 누르면 조리 방법을 다시 볼 수 있어요.", 4.1], evb: ["실기평가 때는 주문이 알림음과 함께 와요. 만든 메뉴와 비어존 제품 사진을 올려요.", 5.69], eval: ["실기평가 때는 주문이 알림음과 함께 와요. 만든 메뉴 사진을 올리고 제품명을 적어요.", 5.95], beer: ["비어존에서 만든 제품도 사진으로 남겨요.", 2.9], p15a: ["나의 다짐에 한 달 뒤, 1년 뒤의 내 모습을 적으면 그날 편지처럼 다시 찾아와요!", 5.4], p15b: ["나의 다짐에 여기서 이루고 싶은 포부를 적어 주세요.", 3.58], mv: ["추억 사진과 수료 동영상은 교육이 끝나도 언제든 다시 볼 수 있어요.", 4.63], m: ["추억 사진은 교육이 끝나도 언제든 다시 볼 수 있어요.", 3.65], v: ["수료 동영상은 교육이 끝나도 언제든 다시 볼 수 있어요.", 3.79], p16s: ["모두 마치면 팀장님이 수료 인증을 해 드리고, 마지막 쪽에 금장 씰이 찍혀요!", 5.28], p16i: ["모두 마치면 팀장님이 이수 인증을 해 드리고, 마지막 쪽에 금장 씰이 찍혀요!", 5.18], hdr: ["공지와 실기 주문은 위쪽 종을 눌러 확인해요.", 3.22], outro: ["이 안내는 사용법 쪽에서 다시 볼 수 있어요. 그럼 맛있는 교육 시작해요! 화이팅!", 5.78], tcm1: ["한 달 전의 내가 보낸 편지가 도착했어요! 지금의 나는 어떤가요?", 4.42], tcy1: ["1년 전의 내가 보낸 편지가 도착했어요! 함께 읽어 볼까요?", 4.32]};
+  var KTOUR = 'pp-tour', KTMUTE = 'pp-tour-mute', TOUR = null, TLIMIT = 60000, demoDone = false;
+  function vUrl(id) { return 'assets/voice/' + id + '.mp3'; }
   function tourSteps() {
-    var st = [{ pose: 'apron', say: '안녕! 나는 뿌링이야. 여권 쓰는 법 알려 줄게!', t: 3000 },
-      { el: '#nx', pose: 'basic', say: '다음을 누르면 쪽이 넘어가.', t: 1900 },
-      { el: '#pn', pose: 'basic', say: '가운데를 누르면 목차가 나와.', t: 2000 }];
-    if (CALL.length || hasPg('eval') || hasPg('beer')) st.push({ sim: 1, pose: 'apron', say: '사진을 올리면 강사님이 직인을 찍어 줘!', t: 2700 });
-    st.push({ el: '#btn-nt', pose: 'hood', say: '공지랑 주문은 여기로 와.', t: 1800 });
-    st.push({ pose: 'hood', say: '자, 맛있게 시작하자! 뿌링뿌링!', t: 2000, end: 1 });
+    var st = [{ v: 'intro', pg: 'cover', pose: 'apron' }, { v: 'nav', pg: 'cover', el: '.pnav', pose: 'basic' },
+      { v: pfOn() ? 'p1a' : 'p1b', pg: 'p1', el: pfOn() ? '.p1-top' : '.p1-f', pose: 'basic' }];
+    if (hasPg('prac') && CP.length) st.push({ v: 'prac', pg: 'prac', el: '.items .item', sim: 1, pose: 'apron' });
+    if (hasPg('man') && CM.length) st.push(CP.length ? { v: 'man', pg: 'man', el: '.man-link', el2: '.items .item', pose: 'basic' } : { v: 'prac', pg: 'man', el: '.items .item', sim: 1, pose: 'apron' });
+    if (hasPg('eval')) st.push({ v: hasPg('beer') ? 'evb' : 'eval', pg: 'eval', el: '.ncell', el2: '.pg .lead', pose: 'hood' });
+    else if (hasPg('beer')) st.push({ v: 'beer', pg: 'beer', el: '.ncell', pose: 'hood' });
+    if (hasPg('p15')) st.push({ v: plOn('b') || plOn('c') ? 'p15a' : 'p15b', pg: 'p15', el: '.pl', pose: 'basic' });
+    if (hasPg('mem') || hasPg('vid')) st.push({ v: hasPg('mem') && hasPg('vid') ? 'mv' : hasPg('mem') ? 'm' : 'v', pg: hasPg('mem') ? 'mem' : 'vid', el: '.pg .lead', pose: 'apron' });
+    st.push({ v: CN() === '이수' ? 'p16i' : 'p16s', pg: 'p16', el: '.seal-empty', el2: '.seal-wrap', pose: 'hood' });
+    st.push({ v: 'hdr', pg: 'p16', el: '#btn-nt', pose: 'basic' });
+    st.push({ v: 'outro', pg: 'p2', el: '.how-tour', pose: 'hood', end: 1 });
+    st.forEach(function (x) { x.say = VOICE[x.v][0]; x.t = VOICE[x.v][1] * 1000; });
     return st;
   }
   function tourCheck() {
@@ -841,81 +852,103 @@ span.nm{border-style:solid;border-color:var(--line)}
     PP.store.set(KTOUR, '');
     startTour();
   }
+  function tourPage(id) {
+    if (!id || S.page === id || pidx(id) < 0 || PAGES[pidx(id)].id !== id) return;
+    S.page = id; renderPage(); renderBar(); window.scrollTo(0, 0);
+  }
   function startTour() {
     if (TOUR || !document.getElementById('pages')) return;
     if (document.querySelector('.tcpop,.agpop,.ordpop,.ordsheet')) { setTimeout(startTour, 1500); return; }   // 다른 창이 닫힌 뒤에
-    if (S.page !== 'cover') { S.page = 'cover'; PP.store.set(KPG, 'cover'); renderPage(); renderBar(); }
-    window.scrollTo(0, 0);
+    var back = S.page, steps = tourSteps(), total = 0;
+    steps.forEach(function (x) { total += x.t + 450; });
+    total = Math.min(TLIMIT, Math.round(total / 1000) * 1000 + 1000);
+    tourPage('cover'); window.scrollTo(0, 0);
     var v = document.createElement('div'), muted = !!PP.store.get(KTMUTE, false);
     v.className = 'tour'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', '뿌링이의 여권 사용법 안내');
     var dust = ''; for (var i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2, r = 40 + (i % 3) * 18; dust += '<i style="--dx:' + Math.round(Math.cos(a) * r) + 'px;--dy:' + Math.round(Math.sin(a) * r + 30) + 'px"></i>'; }
-    v.innerHTML = '<div class="tr-hole"></div><div class="tr-top"><div class="tr-bar"><i></i></div><span class="tr-sec">15초</span>'
-      + '<button class="tr-btn" type="button" data-mute aria-label="소리 켜고 끄기">' + (muted ? '🔇' : '🔊') + '</button><button class="tr-btn" type="button" data-skip>건너뛰기 ›</button></div>'
-      + '<div class="tr-guide"><div class="tr-bub" aria-live="polite"><span class="tr-who">뿌링이</span><p></p><div class="tr-sim" hidden></div></div>'
+    v.innerHTML = '<div class="tr-hole"></div><div class="tr-top"><div class="tr-bar"><i></i></div><span class="tr-sec"></span>'
+      + '<button class="tr-btn" type="button" data-mute aria-label="소리 켜고 끄기"></button><button class="tr-btn" type="button" data-skip>건너뛰기 ›</button></div>'
+      + '<div class="tr-guide"><div class="tr-bub" aria-live="polite"><span class="tr-who">뿌링이 <small>· AI 음성</small></span><p></p><div class="tr-sim" hidden></div><span class="tr-step"></span></div>'
       + '<div class="tr-pw"><span class="tr-dust">' + dust + '</span><img class="tr-pr" src="assets/purung-apron.webp" alt="뿌링이"></div></div>';
     document.body.appendChild(v);
-    var T = TOUR = { v: v, steps: tourSteps(), i: -1, t0: Date.now(), muted: muted, h: null, tm: 0, raf: 0, done: false };
+    var T = TOUR = { v: v, steps: steps, i: -1, t0: Date.now(), total: total, back: back, muted: muted, h: null, tm: 0, raf: 0, done: false };
+    // 이 과정에 필요한 목소리 파일만 미리 받아 둠
+    steps.forEach(function (x) { PP.clipLoad(vUrl(x.v)).catch(function () { }); });
+    tourMuteBtn();
     var bar = v.querySelector('.tr-bar i'), sec = v.querySelector('.tr-sec');
     (function tick() {
       if (T.done) return;
-      var e = Date.now() - T.t0, f = Math.min(1, e / TLIMIT);
-      bar.style.transform = 'scaleX(' + f + ')'; sec.textContent = Math.max(0, Math.ceil((TLIMIT - e) / 1000)) + '초';
-      if (e >= TLIMIT) return endTour();
+      var e = Date.now() - T.t0, f = Math.min(1, e / T.total);
+      bar.style.transform = 'scaleX(' + f + ')'; sec.textContent = Math.max(0, Math.ceil((T.total - e) / 1000)) + '초';
+      if (e >= TLIMIT + 1500) return endTour();
       T.raf = requestAnimationFrame(tick);
     })();
     v.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.hasAttribute('data-skip')) return endTour();
       if (b.hasAttribute('data-mute')) {
-        T.muted = !T.muted; PP.store.set(KTMUTE, T.muted); b.textContent = T.muted ? '🔇' : '🔊';
-        if (T.muted) PP.hush();
+        var blocked = !PP.soundReady();
+        PP.audioUnlock();
+        if (blocked && !T.muted) { tourMuteBtn(); T.i--; return tourNext(); }   // 소리가 막혀 있던 폰: 누른 김에 지금 쪽부터 다시 들려줌
+        T.muted = !T.muted; PP.store.set(KTMUTE, T.muted); tourMuteBtn();
+        if (T.muted && T.h) { T.h.stop(); T.i--; tourNext(); }
       }
     });
-    var hb = document.querySelector('.bar'); if (hb) v.querySelector('.tr-top').style.top = Math.round(hb.getBoundingClientRect().bottom + 4) + 'px';
     window.addEventListener('resize', tourPlace);
     PP.chime('pop');
     tourNext();
   }
+  function tourMuteBtn() {
+    var T = TOUR; if (!T) return;
+    var b = T.v.querySelector('[data-mute]'), off = T.muted || !PP.soundReady();
+    b.textContent = T.muted ? '🔇' : !PP.soundReady() ? '🔇 소리 켜기' : '🔊';
+    b.setAttribute('aria-pressed', String(!off));
+  }
   function tourNext() {
     var T = TOUR; if (!T || T.done) return;
-    if (T.h) T.h.stop(); clearTimeout(T.tm);
+    if (T.h) T.h.stop(); clearTimeout(T.tm); clearTimeout(T.cap);
     T.i++;
     var last = T.steps.length - 1;
-    // 15초를 넘기지 않게: 남은 시간이 모자라면 마지막 인사로 건너뛴다
+    // 1분을 넘기지 않게: 남은 시간이 모자라면 마지막 인사로 건너뛴다
     if (T.i < last && Date.now() - T.t0 + T.steps[T.i].t + T.steps[last].t > TLIMIT) T.i = last;
     if (T.i > last) return endTour();
     var st = T.steps[T.i], v = T.v, pr = v.querySelector('.tr-pr'), p = v.querySelector('.tr-bub p'), sim = v.querySelector('.tr-sim'), dust = v.querySelector('.tr-dust');
+    tourPage(st.pg);
     var src = 'assets/purung-' + st.pose + '.webp';
     if (pr.getAttribute('src') !== src) pr.setAttribute('src', src);
     pr.classList.remove('talk', 'hop'); void pr.offsetWidth; pr.classList.add('hop');
     dust.classList.remove('go'); void dust.offsetWidth; dust.classList.add('go');
     v.querySelector('.tr-guide').classList.toggle('tr-end', !!st.end);
+    v.querySelector('.tr-step').textContent = (T.i + 1) + ' / ' + T.steps.length;
     p.textContent = st.say; p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop');
     sim.hidden = !st.sim; sim.innerHTML = '';
     if (st.sim) tourSim(sim);
     if (st.end) PP.chime('sparkle');
-    tourPlace();
-    var s0 = Date.now(), minT = st.sim ? 2300 : st.end ? 1600 : 1300, maxT = Math.min(st.t + 1200, TLIMIT - (s0 - T.t0));
-    var next = function () { var w = Math.max(0, minT - (Date.now() - s0)); T.tm = setTimeout(st.end ? endTour : tourNext, w + 60); };
-    T.h = PP.say(st.say, { mute: T.muted, onstart: function () { pr.classList.add('talk'); }, onend: function () { pr.classList.remove('talk'); next(); } });
-    clearTimeout(T.cap); T.cap = setTimeout(function () { if (T.i === T.steps.indexOf(st) && !T.done) { if (T.h) T.h.stop(); pr.classList.remove('talk'); st.end ? endTour() : tourNext(); } }, maxT);
+    tourPlace(); setTimeout(tourPlace, 80);
+    var s0 = Date.now(), idx = T.i, read = Math.max(2600, st.say.length * 85);
+    var next = function () { var w = Math.max(0, (st.sim ? 2300 : 1200) - (Date.now() - s0)); T.tm = setTimeout(st.end ? endTour : tourNext, w + 200); };
+    T.h = PP.clipPlay(vUrl(st.v), { mute: T.muted, fallbackMs: read, onstart: function () { pr.classList.add('talk'); tourMuteBtn(); }, onend: function () { pr.classList.remove('talk'); next(); } });
+    T.cap = setTimeout(function () { if (T.i === idx && !T.done) { if (T.h) T.h.stop(); pr.classList.remove('talk'); st.end ? endTour() : tourNext(); } }, Math.max(read, st.t) + 3500);
   }
   function tourSim(box) {
     box.innerHTML = '<span class="tr-shot">📷<img src="assets/menu-bburinkle.webp" alt=""></span><span class="tr-arrow">›</span><span class="tr-slot">직인' + PP.stamp('good', 'tour') + '</span>';
     var T = TOUR;
-    setTimeout(function () { if (TOUR === T && !T.done) box.querySelector('.tr-shot').classList.add('on'); }, 500);
-    setTimeout(function () { if (TOUR === T && !T.done) { box.querySelector('.tr-slot').classList.add('on'); setTimeout(function () { PP.chime('stamp'); }, 200); } }, 1500);
+    setTimeout(function () { if (TOUR === T && !T.done) box.querySelector('.tr-shot').classList.add('on'); }, 700);
+    setTimeout(function () { if (TOUR === T && !T.done) { box.querySelector('.tr-slot').classList.add('on'); setTimeout(function () { PP.chime('stamp'); }, 200); } }, 2600);
   }
   function tourPlace() {
     var T = TOUR; if (!T || T.done || T.i < 0) return;
-    var st = T.steps[T.i], v = T.v, hole = v.querySelector('.tr-hole'), g = v.querySelector('.tr-guide');
-    var el = st.el && document.querySelector(st.el), r = el && el.getBoundingClientRect(), H = window.innerHeight;
-    if (r && r.width) {
-      var pad = 6;
-      hole.style.left = (r.left - pad) + 'px'; hole.style.top = (r.top - pad) + 'px'; hole.style.width = (r.width + pad * 2) + 'px'; hole.style.height = (r.height + pad * 2) + 'px';
+    var st = T.steps[T.i], v = T.v, hole = v.querySelector('.tr-hole'), g = v.querySelector('.tr-guide'), H = window.innerHeight;
+    var el = st.el && document.querySelector(st.el); if ((!el || !el.getBoundingClientRect().width) && st.el2) el = document.querySelector(st.el2);
+    var r = el && el.getBoundingClientRect();
+    if (r && r.width && r.bottom > 0 && r.top < H) {
+      var pad = 6, top = Math.max(r.top, 0), h = Math.min(r.bottom, H) - top;
+      h = Math.min(h, H * 0.34);   // 큰 칸은 위쪽만 비춤
+      hole.style.left = (r.left - pad) + 'px'; hole.style.top = (top - pad) + 'px'; hole.style.width = (r.width + pad * 2) + 'px'; hole.style.height = (h + pad * 2) + 'px';
       hole.classList.add('on');
-      if (r.top + r.height / 2 > H / 2) { g.style.top = ''; g.style.bottom = (H - r.top + 16) + 'px'; }
-      else { var tb = v.querySelector('.tr-top').getBoundingClientRect().bottom; g.style.bottom = ''; g.style.top = (Math.max(r.bottom, tb) + 14) + 'px'; }
+      var tb = v.querySelector('.tr-top').getBoundingClientRect().bottom;
+      if (top + h / 2 > H / 2) { g.style.top = ''; g.style.bottom = (H - top + 16) + 'px'; }
+      else { g.style.bottom = ''; g.style.top = (Math.max(top + h, tb) + 14) + 'px'; }
     } else {
       hole.classList.remove('on');
       hole.style.left = '50%'; hole.style.top = '50%'; hole.style.width = '0px'; hole.style.height = '0px';
@@ -925,17 +958,18 @@ span.nm{border-style:solid;border-color:var(--line)}
   function endTour() {
     var T = TOUR; if (!T || T.done) return;
     T.done = true; TOUR = null;
-    if (T.h) T.h.stop(); clearTimeout(T.tm); clearTimeout(T.cap); cancelAnimationFrame(T.raf); PP.hush();
+    if (T.h) T.h.stop(); clearTimeout(T.tm); clearTimeout(T.cap); cancelAnimationFrame(T.raf);
     window.removeEventListener('resize', tourPlace);
     T.v.style.transition = 'opacity .3s'; T.v.style.opacity = '0';
     setTimeout(function () { T.v.remove(); }, 320);
+    S.page = T.back && pidx(T.back) >= 0 ? T.back : 'cover'; PP.store.set(KPG, S.page); renderPage(); renderBar(); window.scrollTo(0, 0);
   }
 
   /* ───────── 타임캡슐 편지 (v15): 여권을 만든 날부터 1달 뒤·1년 뒤 앱을 열면 '나의 다짐'에 적은 글이 편지처럼 찾아온다 ───────── */
   var KTC = 'pp-tc', tcLater = {};
   var TC = {
-    m1: { f: 'b', days: 30, kick: '📮 한 달 전에 보낸 편지', h: '한 달 전의 내가<br>편지를 보냈어요!', lab: '1달 뒤 내 모습', to: '한 달 뒤의 나에게', say: '한 달 전의 네가 보낸 편지야! 지금은 어때?' },
-    y1: { f: 'c', days: 365, kick: '📮 1년 전에 보낸 편지', h: '1년 전의 내가<br>편지를 보냈어요!', lab: '1년 후 나에게', to: '1년 후의 나에게', say: '1년 전의 네가 보낸 편지가 왔어! 같이 읽어 보자!' }
+    m1: { f: 'b', days: 30, kick: '📮 한 달 전에 보낸 편지', h: '한 달 전의 내가<br>편지를 보냈어요!', lab: '1달 뒤 내 모습', to: '한 달 뒤의 나에게', v: 'tcm1' },
+    y1: { f: 'c', days: 365, kick: '📮 1년 전에 보낸 편지', h: '1년 전의 내가<br>편지를 보냈어요!', lab: '1년 후 나에게', to: '1년 후의 나에게', v: 'tcy1' }
   };
   function fullDay(s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[1] + '년 ' + (+m[2]) + '월 ' + (+m[3]) + '일' : String(s || ''); }
   function atMs(s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], (+m[4] || 0) - 9, +m[5] || 0) : 0; }
@@ -972,15 +1006,14 @@ span.nm{border-style:solid;border-color:var(--line)}
     document.body.appendChild(v);
     if (PP.soundReady()) PP.chime('letter');
     var h = null, typing = 0;
-    var close = function () { if (h) h.stop(); clearInterval(typing); PP.hush(); v.remove(); setTimeout(function () { tcCheck(); }, 600); };
+    var close = function () { if (h) h.stop(); clearInterval(typing); v.remove(); setTimeout(function () { tcCheck(); }, 600); };
     v.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.hasAttribute('data-later')) { tcLater[k] = 1; return close(); }
       if (b.hasAttribute('data-close')) return close();
       if (b.hasAttribute('data-go')) { close(); var i = pidx('p15'); if (PAGES[i] && PAGES[i].id === 'p15') go(i); return; }
-      if (b.hasAttribute('data-read')) { h = PP.say(main, { mute: false }); return; }
       if (b.hasAttribute('data-open')) {
-        PP.chime('letter'); PP.sayPrime();
+        PP.chime('letter'); PP.clipLoad(vUrl(c.v)).catch(function () { });
         if (!preview) tcMark(k);
         var stg = v.querySelector('.tc-stage'); stg.classList.remove('wiggle'); stg.classList.add('open');
         v.querySelector('[data-first]').remove();
@@ -989,13 +1022,12 @@ span.nm{border-style:solid;border-color:var(--line)}
           var card = v.querySelector('.tc-card'), box = document.createElement('div');
           box.innerHTML = '<div class="tc-letter"><p class="tc-to">To. ' + esc(c.to) + '</p><p class="tc-body"></p><p class="tc-from">From. ' + esc(made) + '의 ' + esc(t.name) + '</p></div>'
             + (pa ? '<div class="tc-ctx"><b>그때 나의 포부</b>' + esc(pa) + '</div>' : '')
-            + '<button class="tc-say" type="button" data-read>🔊 뿌링이가 읽어 주기</button>'
             + '<p class="tc-q">지금의 나는 어떤가요? 🙂</p>'
             + '<div class="tc-btns tc-row"><button class="btn" type="button" data-go>나의 다짐 보기</button><button class="btn pri" type="button" data-close>닫기</button></div>';
           card.appendChild(box);
           var body = box.querySelector('.tc-body'), n = 0, step = Math.max(1, Math.ceil(main.length / 60));
           typing = setInterval(function () { n += step; body.textContent = main.slice(0, n); if (n >= main.length) clearInterval(typing); }, 28);
-          h = PP.say(c.say, { mute: false });
+          h = PP.clipPlay(vUrl(c.v), { fallbackMs: 10 });
         }, 900);
       }
     });
@@ -1187,9 +1219,9 @@ span.nm{border-style:solid;border-color:var(--line)}
         if (hasPg('mem')) li.push('<b>추억 사진</b>에서 교육 때 사진과 단체 사진을 함께 봐요.');
         li.push('모두 마치면 가맹교육팀장이 <b>' + CN() + ' 인증</b>을 해 드려요. 마지막 쪽에 금장 씰이 찍혀요.');
         li.push('이 앱을 열면 교육 때 <b>내가 만든 메뉴</b>를 <b>언제든</b> 다시 확인하고, 업무에 <b>활용</b>할 수 있어요.');
-        return '<section class="pg">' + head('GUIDE', '사용법', '') + '<p class="lead"><b>' + esc(course().c) + '</b></p>' + '<button class="how-tour" type="button" data-tour><img src="assets/purung-apron.webp" alt=""><span>▶ 뿌링이와 15초 사용법 보기<small>소리를 켜면 뿌링이가 말로 알려 줘요</small></span></button>' + '<ol class="how">' + li.map(function (x) { return '<li><span>' + x + '</span></li>'; }).join('') + '</ol></section>';
+        return '<section class="pg">' + head('GUIDE', '사용법', '') + '<p class="lead"><b>' + esc(course().c) + '</b></p>' + '<button class="how-tour" type="button" data-tour><img src="assets/purung-apron.webp" alt=""><span>▶ 뿌링이와 1분 사용법 보기<small>여권 전체를 한 쪽씩 보여 주며 말로 알려 줘요</small></span></button>' + '<ol class="how">' + li.map(function (x) { return '<li><span>' + x + '</span></li>'; }).join('') + '</ol></section>';
       }
-      return '<section class="pg">' + head('GUIDE', '사용법', '2') + '<button class="how-tour" type="button" data-tour><img src="assets/purung-apron.webp" alt=""><span>▶ 뿌링이와 15초 사용법 보기<small>소리를 켜면 뿌링이가 말로 알려 줘요</small></span></button>'
+      return '<section class="pg">' + head('GUIDE', '사용법', '2') + '<button class="how-tour" type="button" data-tour><img src="assets/purung-apron.webp" alt=""><span>▶ 뿌링이와 1분 사용법 보기<small>여권 전체를 한 쪽씩 보여 주며 말로 알려 줘요</small></span></button>'
         + '<ol class="how"><li><span>실습을 마칠 때마다 <b>실습 강사님께 확인</b> 후 제품 <b>사진</b>을 올려요.</span></li>'
         + '<li><span>강사님이 확인하면 항목 옆에 <b>GOOD 직인</b>이 찍혀요. 위쪽 ↻을 누르면 바로 보여요.</span></li>'
         + '<li><span>실습 조리 <b>실기평가</b> 사진을 강사님께 모두 확인 후 승인되면 <b>실기평가 합격</b>.</span></li>'
@@ -1385,7 +1417,7 @@ span.nm{border-style:solid;border-color:var(--line)}
   function onPageClick(e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.hasAttribute('data-seen')) return toggleSeen(b.getAttribute('data-seen'));
-    if (b.hasAttribute('data-tour')) { PP.audioUnlock(); PP.sayPrime(); return startTour(); }
+    if (b.hasAttribute('data-tour')) { PP.audioUnlock(); return startTour(); }
     if (b.hasAttribute('data-ordok')) return ordConfirm(S.t.em);
     if (b.hasAttribute('data-ordself')) return ordSelfSheet();
     if (b.hasAttribute('data-nm')) return nameSheet(b.getAttribute('data-nm'));
