@@ -265,6 +265,37 @@
     if (!AC || AC.state !== 'running') return false;
     var t = AC.currentTime + 0.03, out = AC.createGain(), comp = AC.createDynamicsCompressor();
     out.gain.value = 0.9; out.connect(comp); comp.connect(AC.destination);
+    if (kind === 'letter') {
+      // 편지 도착: 오르골 느낌 '띠리링~' (v15)
+      [[1047, 0], [1319, 0.13], [1568, 0.26], [2093, 0.39], [2637, 0.6], [2093, 0.82], [2637, 1.0]].forEach(function (n) { tone(out, n[0], t + n[1], 0.9, 'sine', 0.42); tone(out, n[0] * 3, t + n[1], 0.25, 'sine', 0.05); });
+      try { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch (e) { }
+      return true;
+    }
+    if (kind === 'pop') {
+      // 뿌링이 등장 '뿅'
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(1500, t + 0.14);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.25);
+      return true;
+    }
+    if (kind === 'stamp') {
+      // 직인 '쾅'
+      var o2 = AC.createOscillator(), g2 = AC.createGain();
+      o2.type = 'sine'; o2.frequency.setValueAtTime(190, t); o2.frequency.exponentialRampToValueAtTime(55, t + 0.18);
+      g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.9, t + 0.008); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+      o2.connect(g2); g2.connect(out); o2.start(t); o2.stop(t + 0.3);
+      var len = Math.floor(AC.sampleRate * 0.09), buf = AC.createBuffer(1, len, AC.sampleRate), ch = buf.getChannelData(0);
+      for (var k = 0; k < len; k++) ch[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 3);
+      var ns = AC.createBufferSource(), ng = AC.createGain(); ns.buffer = buf; ng.gain.value = 0.35; ns.connect(ng); ng.connect(out); ns.start(t);
+      try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) { }
+      return true;
+    }
+    if (kind === 'sparkle') {
+      // 뿌링뿌링 가루 '반짝반짝'
+      [2093, 2637, 3136, 2637, 3520, 4186].forEach(function (f, i) { tone(out, f, t + i * 0.075, 0.28, 'sine', 0.22); });
+      return true;
+    }
     if (kind === 'ring') {
       // 따르릉 · 따르릉: 두 음을 아주 빠르게 번갈아 (벨 망치 느낌)
       [0, 0.75].forEach(function (s) {
@@ -278,4 +309,46 @@
     try { if (navigator.vibrate) navigator.vibrate(kind === 'ring' ? [500, 250, 500] : [180, 90, 180, 90, 320]); } catch (e) { }
     return true;
   };
+  /* ───────── 뿌링이 목소리 (v15) ─────────
+     녹음 파일 없이 휴대폰에 들어 있는 한국어 읽어 주기 목소리를 높고 빠르게 해서 귀엽게. 쓸 때 비용 없음.
+     휴대폰마다 목소리가 조금씩 다르고, 한국어 목소리가 없으면 말풍선 글자만 나온다. */
+  var VOICE = null;
+  function pickVoice() {
+    try {
+      var vs = speechSynthesis.getVoices().filter(function (v) { return /^ko/i.test(v.lang); }), pref = ['Yuna', 'Sora', 'Heami', 'SunHi', 'Google', 'Jimin'];
+      for (var i = 0; i < pref.length; i++) for (var j = 0; j < vs.length; j++) if (vs[j].name.indexOf(pref[i]) >= 0) return vs[j];
+      return vs[0] || null;
+    } catch (e) { return null; }
+  }
+  try { if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = function () { VOICE = pickVoice(); }; } catch (e) { }
+  // 말하기. o: { mute, onstart, onend } — 말이 끝나거나(신호가 안 와도 글자 수만큼 기다린 뒤) onend 한 번.
+  // 돌려주는 stop()을 부르면 말을 멈추고 onend는 부르지 않는다.
+  PP.say = function (text, o) {
+    o = o || {};
+    var fin = false, tm = 0, tm2 = 0, txt = String(text || '');
+    var end = function () { if (fin) return; fin = true; clearTimeout(tm); clearTimeout(tm2); if (o.onend) o.onend(); };
+    var n = txt.replace(/\s/g, '').length, wait = Math.max(1400, n * 150), read = Math.max(1300, n * 115);   // read: 목소리 없이 글자만 읽는 시간
+    var h = { stop: function () { fin = true; clearTimeout(tm); clearTimeout(tm2); PP.hush(); } };
+    try {
+      if (o.mute || !('speechSynthesis' in window)) { if (o.onstart) o.onstart(); tm = setTimeout(end, read); return h; }
+      if (!VOICE) VOICE = pickVoice();
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(txt.replace(/~/g, ''));
+      u.lang = 'ko-KR'; if (VOICE) u.voice = VOICE; u.pitch = 1.9; u.rate = 1.2; u.volume = 1;
+      var started = false;
+      u.onstart = function () { started = true; if (!fin && o.onstart) o.onstart(); };
+      u.onend = function () { if (!fin) tm = setTimeout(end, 120); };
+      u.onerror = function () { if (!fin) { if (!started && o.onstart) o.onstart(); tm = setTimeout(end, started ? 0 : wait); } };
+      speechSynthesis.speak(u);
+      // 0.7초 안에 목소리가 안 나오면 (한국어 목소리가 없는 폰) 글자 수만큼만 기다렸다 넘어간다
+      tm2 = setTimeout(function () { if (started || fin) return; if (o.onstart) o.onstart(); clearTimeout(tm); tm = setTimeout(end, Math.max(500, read - 700)); }, 700);
+      tm = setTimeout(end, wait + 2500);   // 끝났다는 신호가 안 와도 넘어가게
+    } catch (e) { if (o.onstart) o.onstart(); tm = setTimeout(end, read); }
+    return h;
+  };
+  // 아이폰은 사람이 누른 순간에 한 번 말을 시작해 둬야 나중에 목소리가 나온다
+  PP.sayPrime = function () {
+    try { if ('speechSynthesis' in window) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ko-KR'; speechSynthesis.speak(u); } } catch (e) { }
+  };
+  PP.hush = function () { try { speechSynthesis.cancel(); } catch (e) { } };
 })();
