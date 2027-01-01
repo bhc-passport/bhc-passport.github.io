@@ -133,6 +133,28 @@ body{background:#F1ECE4}
 .ntc b{font-size:16px;color:var(--br)}
 .ntc p{margin:0;font-size:14px;line-height:1.55;color:#5A4A3D;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ntc-r{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--br);font-weight:700}
+/* 실기 주문 (v10) */
+.od-top{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:#fff;margin-bottom:12px}
+.od-snd{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.od-snd .chip[aria-pressed="true"]{background:var(--br);color:#fff;border-color:var(--br);font-weight:700}
+.od-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.od-tools .btn{min-height:46px;font-size:14px}
+.odc{padding:14px;border:1px solid var(--line);border-radius:16px;background:#fff;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.odc.sent{border:2px solid var(--br)}
+.odc-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.odc-h b{flex:1;font-size:17px;color:var(--br)}
+.odc-m{font-size:13px;line-height:1.7;color:#5A4A3D}
+.odc-m .y{color:var(--ok);font-weight:700}.odc-m .n{color:#9A6200;font-weight:700}.odc-m .s{color:var(--br)}
+.om-row{display:flex;gap:8px;align-items:center}
+.om-row select{flex:1;min-width:0;min-height:48px;border:1.5px solid #C9B48A;border-radius:12px;padding:0 8px;font-family:inherit;font-size:16px;background:#fff;color:var(--ink)}
+.om-q{flex:none;display:flex;align-items:center;border:1.5px solid #C9B48A;border-radius:12px;overflow:hidden;background:#fff}
+.om-q button{width:38px;height:46px;border:0;background:#F6F0E2;font-size:20px;font-weight:700;color:var(--br)}
+.om-q b{min-width:26px;text-align:center;font-size:16px}
+.om-x{flex:none;width:34px;height:46px;border:0;border-radius:12px;background:transparent;color:var(--mute);font-size:18px}
+.odc .btn.sm{align-self:flex-start}
+.odc .od-memo{min-height:46px;font-size:15px}
+.odc-b{display:flex;gap:8px}.odc-b .btn{flex:1;min-height:48px}
+.od-all{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));margin-top:6px;min-height:56px;font-size:16px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
 .ntc .btn.undo{align-self:flex-end}
 .lrow{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}
 .lrow label{font-size:13.5px;font-weight:700;color:var(--br)}
@@ -172,7 +194,7 @@ body{background:#F1ECE4}
 <body>
 <div class="wrap" id="app"></div>
 <div class="mdl" id="mdl" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="안내"></div></div>
-<script src="../passport/core.js?v=10"></script>
+<script src="../passport/core.js?v=11"></script>
 <script>
 (function () {
   'use strict';
@@ -302,8 +324,9 @@ body{background:#F1ECE4}
     var wn = S.list.filter(function (x) { return x.ready && !x.cert; }).length;
     document.getElementById('h-stats').innerHTML = S.cohort && S.listCo === S.cohort ? '<span><b>' + Object.keys(stores).length + '</b>개 점포</span><span><b>' + S.list.length + '</b>명</span><span>수료 인증 <b>' + nc + '</b>명</span>'
       + (wn ? '<span style="color:#8A3B00">직인 확인 기다림 <b>' + wn + '</b>명</span>' : '') : '';
-    if ((S.serverV || 1) < 9) document.getElementById('h-stats').innerHTML += '<span style="color:#B3261E">기록 서버를 새 코드(v9)로 바꿔 주세요</span>';
+    if ((S.serverV || 1) < 10) document.getElementById('h-stats').innerHTML += '<span style="color:#B3261E">기록 서버를 새 코드(v10)로 바꿔 주세요</span>';
     var hm = document.getElementById('h-mem'); if (hm) hm.innerHTML = '<div class="hbtns"><button class="btn" type="button" data-notice>📢 공지 보내기</button><button class="btn" type="button" data-links>📖 매뉴얼 링크</button></div>'
+      + (S.cohort ? '<button class="btn mem-btn" type="button" data-order>🛵 실기 주문 보내기 · 실기평가 날</button>' : '')
       + (S.cohort ? '<button class="btn mem-btn" type="button" data-mem>📷 추억 사진 · 🎬 수료 동영상 올리기</button>' : '');
     if (!S.cohorts.length && S.homeBusy) { el.innerHTML = '<div class="empty">불러오는 중…</div>'; return; }
     if (S.cohort && S.listCo !== S.cohort && S.listBusy) { el.innerHTML = '<div class="empty">' + esc(S.cohort) + ' 교육생을 불러오는 중…</div>'; return; }
@@ -717,12 +740,136 @@ body{background:#F1ECE4}
     return '<div class="row' + (st ? ' done' : rd ? ' redo' : '') + '"><div class="row-h"><span class="n">' + no + '</span><span>' + esc(it[1]) + '</span></div><div class="row-b"><div class="shots">' + shots + '</div><div class="act">' + act + '</div></div></div>';
   }
 
+  /* ───────── 실기 주문 (v10): 실기평가 날 점포별 메뉴를 보내면 그 점포 교육생 여권에 알림음과 함께 팝업 ─────────
+     말로 알려 주는 날은 보내지 않아도 된다 (교육생이 직접 적어 둘 수 있고, 여기에 '직접 적음'으로 보인다). */
+  var RAND_OUT = { M8: 1, M9: 1 };   // 골고루 정하기에서 뺄 사이드 메뉴 (닭똥집 · 치킨스넥)
+  function odStores() {
+    var g = {}, keys = [];
+    S.list.forEach(function (x) {
+      var k = x.store.replace(/\s+/g, '').toLowerCase();
+      if (!g[k]) { g[k] = { key: k, store: x.store, people: [] }; keys.push(k); }
+      g[k].people.push(x);
+    });
+    return keys.map(function (k) {
+      var st = g[k]; st.sent = null;
+      st.people.forEach(function (p) { if (p.em && p.em.by !== 'self' && !p.cert && (!st.sent || p.em.id > st.sent.id)) st.sent = p.em; });
+      return st;
+    }).sort(function (a, b) { return a.store.localeCompare(b.store, 'ko'); });
+  }
+  function odDraft(st) {
+    var D = S.od.d;
+    if (!D[st.key]) D[st.key] = st.sent ? { items: st.sent.items.map(function (x) { return { m: x.m, n: x.n }; }), memo: st.sent.memo || '' } : { items: [{ m: '', n: 1 }], memo: '' };
+    return D[st.key];
+  }
+  function odD(el) { var c = el.closest('.odc'); return c ? S.od.d[c.getAttribute('data-key')] : null; }
+  function showOrder() {
+    if (S.serverV && needV(10, '실기 주문')) return;   // 서버 버전을 아직 모르면(앱 막 연 참) 일단 열고, 보낼 때 확인
+    if (!S.cohort) { PP.toast('기수를 먼저 골라 주세요'); return; }
+    S.cur = null; S.view = 'order';
+    if (!S.od || S.od.co !== S.cohort) S.od = { co: S.cohort, snd: PP.store.get('pa-snd', 'order'), d: {} };
+    app.innerHTML = bar('실기 주문 보내기', esc(S.cohort) + ' · 점포별 실기평가 메뉴', true) + '<main class="main" id="od"></main>';
+    window.scrollTo(0, 0);
+    renderOrder();
+    loadList().then(renderOrder);
+  }
+  function renderOrder() {
+    var el = document.getElementById('od'); if (!el || S.view !== 'order') return;
+    var ST = odStores(), sentN = ST.filter(function (x) { return x.sent; }).length;
+    var h = '<div class="od-top"><p class="hint" style="margin:0">점포마다 만들 메뉴를 골라 보내면, 그 점포 교육생 여권에 <b>알림음과 함께 팝업</b>이 떠요. 말로 알려 주는 날은 안 보내도 돼요 (교육생이 직접 적어 둘 수 있어요).</p>'
+      + '<div class="od-snd" role="group" aria-label="알림음">' + Object.keys(PP.SOUNDS).map(function (k) { return '<button class="chip" type="button" data-odsnd="' + k + '" aria-pressed="' + (S.od.snd === k) + '">' + PP.SOUNDS[k] + '</button>'; }).join('')
+      + '<button class="btn sm" type="button" data-odplay>▶ 들어 보기</button></div>'
+      + '<div class="od-tools"><button class="btn" type="button" data-odrand>🎲 골고루 정하기</button><button class="btn" type="button" data-odcopy>📋 첫 점포 주문 복사</button></div>'
+      + '<p class="hint" style="margin:0">보낸 점포 ' + sentN + ' / ' + ST.length + '곳 · 확인 표시는 12초마다 새로 고쳐요</p></div>';
+    if (!ST.length) h += '<div class="empty">' + (S.listCo === S.cohort ? '아직 여권을 만든 교육생이 없어요.' : '불러오는 중…') + '</div>';
+    ST.forEach(function (st) {
+      var d = odDraft(st), live = st.people.filter(function (p) { return !p.cert; });
+      var okN = st.sent ? live.filter(function (p) { return p.em && p.em.id === st.sent.id && p.em.ok; }).length : 0;
+      var who = st.people.map(function (p) {
+        if (p.cert) return esc(p.name) + ' <span class="n">수료</span>';
+        if (st.sent && p.em && p.em.id === st.sent.id) return esc(p.name) + (p.em.ok ? ' <span class="y">✔ 확인 ' + esc(String(p.em.ok).slice(-5)) + '</span>' : ' <span class="n">⏳ 확인 전</span>');
+        if (p.em && p.em.by === 'self') return esc(p.name) + ' <span class="s">📝 직접 적음: ' + esc(PP.orderLines(p.em).map(function (x) { return x.name + (x.n > 1 ? ' ×' + x.n : ''); }).join(', ')) + '</span>';
+        return esc(p.name);
+      }).join(' · ');
+      h += '<div class="odc' + (st.sent ? ' sent' : '') + '" data-key="' + esc(st.key) + '"><div class="odc-h"><b>' + esc(st.store) + '</b>'
+        + (st.sent ? '<span class="pill ' + (okN === live.length ? 'ok' : 'wait') + '">보냄 ' + esc(String(st.sent.at).slice(-5)) + ' · 확인 ' + okN + '/' + live.length + '</span>' : '<span class="pill wait">안 보냄</span>') + '</div>'
+        + '<div class="odc-m">' + who + '</div>'
+        + d.items.map(function (r, i) {
+          return '<div class="om-row"><select data-odm="' + i + '" aria-label="' + esc(st.store) + ' 메뉴 ' + (i + 1) + '"><option value="">메뉴 고르기</option>'
+            + PP.MAN.map(function (it) { return '<option value="' + it[0] + '"' + (it[0] === r.m ? ' selected' : '') + '>' + esc(it[1]) + '</option>'; }).join('') + '</select>'
+            + '<span class="om-q"><button type="button" data-odq="' + i + '" data-d="-1" aria-label="하나 빼기">−</button><b>' + r.n + '</b><button type="button" data-odq="' + i + '" data-d="1" aria-label="하나 더">+</button></span>'
+            + (d.items.length > 1 ? '<button class="om-x" type="button" data-oddel="' + i + '" aria-label="이 메뉴 빼기">✕</button>' : '') + '</div>';
+        }).join('')
+        + (d.items.length < 6 ? '<button class="btn sm" type="button" data-odmore>+ 메뉴 더하기</button>' : '')
+        + '<input class="inp od-memo" maxlength="60" placeholder="메모 (예: 포장까지, 소스 따로)" value="' + esc(d.memo) + '" aria-label="' + esc(st.store) + ' 메모">'
+        + '<div class="odc-b"><button class="btn pri" type="button" data-odsend' + (live.length ? '' : ' disabled') + '>' + (st.sent ? '다시 보내기' : '보내기') + '</button>'
+        + (st.sent ? '<button class="btn" type="button" data-odcancel>주문 취소</button>' : '') + '</div></div>';
+    });
+    if (ST.length > 1) h += '<button class="btn pri od-all" type="button" data-odall>📨 모든 점포에 보내기</button>';
+    el.innerHTML = h;
+  }
+  function odRand() {
+    var pool = PP.MAN.filter(function (it) { return !RAND_OUT[it[0]]; }).map(function (it) { return it[0]; }), n = 0;
+    odStores().forEach(function (st) {
+      if (st.sent) return;
+      var p = pool.slice(), items = [];
+      for (var i = 0; i < 4 && p.length; i++) items.push({ m: p.splice(Math.floor(Math.random() * p.length), 1)[0], n: 1 });
+      odDraft(st).items = items; n++;
+    });
+    renderOrder(); PP.toast(n ? '안 보낸 점포 ' + n + '곳에 메뉴 4가지씩 골고루 넣었어요. 확인하고 보내 주세요' : '모든 점포에 이미 보냈어요', 4000);
+  }
+  function odCopy() {
+    var ST = odStores(); if (ST.length < 2) { PP.toast('점포가 하나뿐이에요'); return; }
+    var src = odDraft(ST[0]), its = src.items.filter(function (r) { return r.m; });
+    if (!its.length) { PP.toast('첫 점포(' + ST[0].store + ')에 메뉴를 먼저 골라 주세요'); return; }
+    ST.slice(1).forEach(function (st) { var d = odDraft(st); d.items = its.map(function (r) { return { m: r.m, n: r.n }; }); d.memo = src.memo; });
+    renderOrder(); PP.toast(ST[0].store + ' 주문을 모든 점포에 넣었어요. 확인하고 보내 주세요', 4000);
+  }
+  function odSend(b, keys, cancel) {
+    var pick = odStores().filter(function (st) { return !keys || keys.indexOf(st.key) >= 0; }), orders = [];
+    pick.forEach(function (st) {
+      if (!st.people.some(function (p) { return !p.cert; })) return;
+      if (cancel && !st.sent) return;
+      var d = odDraft(st), items = cancel ? [] : d.items.filter(function (r) { return r.m; }).map(function (r) { return { m: r.m, n: r.n }; });
+      if (!cancel && !items.length) return;
+      orders.push({ store: st.store, items: items, memo: cancel ? '' : String(d.memo || '').trim() });
+    });
+    if (!orders.length) { PP.toast(keys ? '메뉴를 하나 이상 골라 주세요' : PP.MSG['no order list']); return; }
+    var label = keys ? orders[0].store : orders.length + '개 점포';
+    if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = cancel ? '한 번 더 누르면 주문 취소' : '한 번 더 누르면 [' + label + ']에 보내요'; return; }
+    b.disabled = true; b.textContent = cancel ? '취소하는 중…' : '보내는 중…';
+    A('adminOrder', { cohort: S.cohort, snd: S.od.snd, orders: orders }).then(function (j) {
+      if (j.list) { S.list = j.list; S.listCo = S.cohort; C.list[S.cohort] = S.list; saveC(); }
+      if (cancel) pick.forEach(function (st) { delete S.od.d[st.key]; });
+      renderOrder();
+      PP.toast(cancel ? '주문을 취소했어요' : label + '에 보냈어요. 여권을 열어 둔 교육생은 10초 안에 알림음과 팝업이 떠요', 4500);
+    }, function (e) { renderOrder(); if (e.code === 'unknown action') { S.serverV = 9; needV(10, '실기 주문'); } else PP.toast(PP.msg(e), 4000); });
+  }
+  // 주문 화면을 보고 있는 동안 12초마다 확인 표시 새로 고침 (적는 중이거나 한 번 더 누르기 기다릴 때는 화면은 그대로)
+  setInterval(function () {
+    if (S.view !== 'order' || document.hidden || !S.me || S.listBusy) return;
+    var ae = document.activeElement, hold = (ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName) && app.contains(ae)) || document.querySelector('#od [data-sure="1"]');
+    loadList().then(function () { if (!hold) renderOrder(); });
+  }, 12000);
+  app.addEventListener('change', function (e) { var sl = e.target.closest('select[data-odm]'), d = sl && odD(sl); if (d) d.items[+sl.getAttribute('data-odm')].m = sl.value; });
+  app.addEventListener('input', function (e) { if (e.target.classList.contains('od-memo')) { var d = odD(e.target); if (d) d.memo = e.target.value; } });
+
   /* ───────── 누르기 ───────── */
   app.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.hasAttribute('data-back')) { showHome(); return; }
     if (b.hasAttribute('data-mem')) return showMem();
     if (b.hasAttribute('data-notice')) return showNotice();
+    if (b.hasAttribute('data-order')) return showOrder();
+    if (b.hasAttribute('data-odsnd')) { S.od.snd = b.getAttribute('data-odsnd'); PP.store.set('pa-snd', S.od.snd); renderOrder(); PP.chime(S.od.snd); return; }
+    if (b.hasAttribute('data-odplay')) { if (!PP.chime(S.od.snd)) PP.toast('휴대폰 소리를 켜고 다시 눌러 주세요'); return; }
+    if (b.hasAttribute('data-odq')) { var oq = odD(b).items[+b.getAttribute('data-odq')]; oq.n = Math.max(1, Math.min(4, oq.n + +b.getAttribute('data-d'))); renderOrder(); return; }
+    if (b.hasAttribute('data-oddel')) { odD(b).items.splice(+b.getAttribute('data-oddel'), 1); renderOrder(); return; }
+    if (b.hasAttribute('data-odmore')) { odD(b).items.push({ m: '', n: 1 }); renderOrder(); return; }
+    if (b.hasAttribute('data-odrand')) return odRand();
+    if (b.hasAttribute('data-odcopy')) return odCopy();
+    if (b.hasAttribute('data-odsend')) return odSend(b, [b.closest('.odc').getAttribute('data-key')], false);
+    if (b.hasAttribute('data-odcancel')) return odSend(b, [b.closest('.odc').getAttribute('data-key')], true);
+    if (b.hasAttribute('data-odall')) return odSend(b, null, false);
     if (b.hasAttribute('data-links')) return showLinks();
     if (b.hasAttribute('data-ntsend')) return sendNotice(b);
     if (b.hasAttribute('data-ntdel')) return delNotice(b);
@@ -731,7 +878,7 @@ body{background:#F1ECE4}
     if (b.hasAttribute('data-memv')) return openMem(b.getAttribute('data-memv'));
     if (b.hasAttribute('data-vadd')) return vidPick();
     if (b.hasAttribute('data-vidv')) return openVid(b.getAttribute('data-vidv'));
-    if (b.hasAttribute('data-sync')) { spin(b); (S.cur ? loadDetail() : S.view === 'mem' ? loadMem() : S.view === 'notice' ? loadNotice() : S.view === 'links' ? showLinks() : loadHome()).then(function () { stop(b); PP.toast('새로 고쳤어요'); }); return; }
+    if (b.hasAttribute('data-sync')) { spin(b); (S.cur ? loadDetail() : S.view === 'mem' ? loadMem() : S.view === 'notice' ? loadNotice() : S.view === 'links' ? showLinks() : S.view === 'order' ? loadList().then(renderOrder) : loadHome()).then(function () { stop(b); PP.toast('새로 고쳤어요'); }); return; }
     if (b.hasAttribute('data-menu')) return showMenu();
     if (b.hasAttribute('data-newco')) return showCohorts(true);
     if (b.hasAttribute('data-id')) return showDetail(b.getAttribute('data-id'));

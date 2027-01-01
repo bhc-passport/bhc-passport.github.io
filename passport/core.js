@@ -82,6 +82,10 @@
     'bad link': '링크는 https:// 로 시작하는 주소만 넣을 수 있어요.',
     'no title': '공지 제목을 적어 주세요.',
     'no notice': '공지를 찾지 못했어요. 새로 고침 해 주세요.',
+    'bad menu': '메뉴를 다시 골라 주세요.',
+    'no order': '주문이 바뀌었어요. 새로 고침 해 주세요.',
+    'admin order': '관리자가 보낸 주문이 있어서 바꿀 수 없어요.',
+    'no order list': '보낼 주문이 없어요. 메뉴를 먼저 골라 주세요.',
     'bad photo': '사진을 읽지 못했어요. 다른 사진으로 다시 골라 주세요.',
     'too large': '사진이 너무 커요. 다른 사진으로 골라 주세요.',
     'bad key': '앱을 닫았다가 다시 열어 주세요.',
@@ -152,6 +156,8 @@
   };
   PP.day = function (s) { s = String(s || ''); var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[1] + '. ' + (+m[2]) + '. ' + (+m[3]) + '.' : s; };
   PP.short = function (s) { s = String(s || ''); var m = s.match(/^\d{4}-(\d{2})-(\d{2})/); return m ? (+m[1]) + '/' + (+m[2]) : s; };
+  // 날짜 + 시각 (예: 1/5 14:20) — 실기 주문처럼 몇 시에 왔는지가 중요할 때
+  PP.when = function (s) { s = String(s || ''); var m = s.match(/^\d{4}-(\d{2})-(\d{2})[ T](\d{2}:\d{2})/); return m ? (+m[1]) + '/' + (+m[2]) + ' ' + m[3] : PP.short(s); };
 
   /* ───────── 한 번 눌러 설치 ─────────
      카카오톡 안에서 열면 → 저절로 크롬·사파리로 넘김 (카톡 안에서는 설치가 안 되기 때문)
@@ -228,5 +234,46 @@
     if (ENV.ios) { setTimeout(function () { if (ENV.inapp || ENV.otherIos || ENV.kakao) o.guide(); else PP.iosGuide(o); }, 900); return; }
     var t0 = Date.now();
     (function wait() { if (o.evt()) return PP.oneTapInstall(o); if (Date.now() - t0 < 6000) setTimeout(wait, 300); else if (forced) o.guide(); })();
+  };
+  /* ───────── 실기 주문: 메뉴 이름 · 알림음 (v10) ─────────
+     알림음은 녹음 파일 없이 휴대폰에서 바로 만들어 내는 소리예요 (배달앱 주문음 느낌 '띵동' · 옛날 전화벨 '따르릉').
+     휴대폰은 화면을 한 번이라도 누른 뒤에만 소리를 낼 수 있어서, 아무 곳이나 처음 누를 때 소리를 켜 둔다. */
+  PP.menuName = function (m) { for (var i = 0; i < PP.MAN.length; i++) if (PP.MAN[i][0] === m) return PP.MAN[i][1]; return m; };
+  PP.orderLines = function (em) { return ((em && em.items) || []).map(function (x) { return { name: PP.menuName(x.m), n: x.n || 1 }; }); };
+  PP.SOUNDS = { order: '🛵 주문 알림', ring: '📞 전화벨' };
+  var AC = null;
+  PP.audioUnlock = function () {
+    try {
+      if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return; AC = new C(); }
+      if (AC.state === 'suspended') AC.resume();
+      if (!AC._warm) { var b = AC.createBuffer(1, 1, 22050), s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.start(0); AC._warm = 1; }
+    } catch (e) { }
+  };
+  PP.soundReady = function () { return !!(AC && AC.state === 'running'); };
+  function tone(out, f, t0, dur, type, vol) {
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.5, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  // 한 번 울리기 (약 1.5초). kind: 'order' | 'ring'
+  PP.chime = function (kind) {
+    PP.audioUnlock();
+    if (!AC || AC.state !== 'running') return false;
+    var t = AC.currentTime + 0.03, out = AC.createGain(), comp = AC.createDynamicsCompressor();
+    out.gain.value = 0.9; out.connect(comp); comp.connect(AC.destination);
+    if (kind === 'ring') {
+      // 따르릉 · 따르릉: 두 음을 아주 빠르게 번갈아 (벨 망치 느낌)
+      [0, 0.75].forEach(function (s) {
+        for (var i = 0; i < 14; i++) tone(out, i % 2 ? 1480 : 1240, t + s + i * 0.04, 0.05, 'square', 0.16);
+      });
+    } else {
+      // 띵동 · 띵동 + 짧게 올라가는 '띠리링'
+      [[1568, 0], [1245, 0.2], [1568, 0.52], [1245, 0.72]].forEach(function (n) { tone(out, n[0], t + n[1], 0.42, 'triangle', 0.55); tone(out, n[0] * 2, t + n[1], 0.2, 'sine', 0.12); });
+      [1047, 1319, 1568, 2093].forEach(function (f, i) { tone(out, f, t + 1.1 + i * 0.07, 0.22, 'sine', 0.3); });
+    }
+    try { if (navigator.vibrate) navigator.vibrate(kind === 'ring' ? [500, 250, 500] : [180, 90, 180, 90, 320]); } catch (e) { }
+    return true;
   };
 })();
