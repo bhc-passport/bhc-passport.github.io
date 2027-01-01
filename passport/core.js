@@ -241,7 +241,7 @@
      알림음은 녹음 파일 없이 휴대폰에서 바로 만들어 내는 소리예요 (배달앱 주문음 느낌 '띵동' · 옛날 전화벨 '따르릉').
      휴대폰은 화면을 한 번이라도 누른 뒤에만 소리를 낼 수 있어서, 아무 곳이나 처음 누를 때 소리를 켜 둔다. */
   PP.menuName = function (m) { for (var i = 0; i < PP.MAN.length; i++) if (PP.MAN[i][0] === m) return PP.MAN[i][1]; return m; };
-  PP.orderLines = function (em) { return ((em && em.items) || []).map(function (x) { return { name: PP.menuName(x.m), n: x.n || 1 }; }); };
+  PP.orderLines = function (em) { return ((em && em.items) || []).map(function (x) { return { name: x.m === 'X' ? x.t : PP.menuName(x.m), n: x.n || 1 }; }); };   // X = 직접 적은 메뉴
   PP.SOUNDS = { order: '🛵 주문 알림', ring: '📞 전화벨' };
   var AC = null;
   PP.audioUnlock = function () {

@@ -323,7 +323,7 @@ span.nm{border-style:solid;border-color:var(--line)}
 <div class="mdl" id="mdl" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="안내"></div></div>
 <input type="file" id="file" accept="image/*" hidden>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
-<script src="core.js?v=14"></script>
+<script src="core.js?v=15"></script>
 <script>
 (function () {
   'use strict';
@@ -751,7 +751,7 @@ span.nm{border-style:solid;border-color:var(--line)}
   function showOrdPop(em) {
     var v = document.createElement('div'), n = PP.orderLines(em).reduce(function (a, x) { return a + x.n; }, 0);
     v.className = 'ordpop'; v.setAttribute('role', 'alertdialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', '실기평가 주문'); v.setAttribute('data-oid', em.id);
-    v.innerHTML = '<div class="ord-card"><div class="ord-top"><span class="ring" aria-hidden="true">' + (em.snd === 'ring' ? '📞' : '🛵') + '</span><h2>실기평가 주문이 들어왔어요!</h2><p>' + esc(S.t.store) + ' · 치킨 ' + n + '마리</p></div>'
+    v.innerHTML = '<div class="ord-card"><div class="ord-top"><span class="ring" aria-hidden="true">' + (em.snd === 'ring' ? '📞' : '🛵') + '</span><h2>실기평가 주문이 들어왔어요!</h2><p>' + esc(S.t.store) + ' · ' + (isBasic() && !(em.items || []).some(function (x) { return x.m === 'X'; }) ? '치킨 ' + n + '마리' : '메뉴 ' + n + '개') + '</p></div>'
       + '<div class="ord-body"><p class="ord-meta"><span>보낸 사람 ' + esc(em.by) + '</span><span>' + esc(PP.when(em.at)) + '</span></p>' + ordLinesHTML(em)
       + '<button class="btn pri" type="button" data-ok>주문 확인하고 시작하기</button><p class="ord-hint">누르면 알림음이 멈추고 실기평가 사진 쪽으로 가요</p></div></div>';
     document.body.appendChild(v);
@@ -785,15 +785,16 @@ span.nm{border-style:solid;border-color:var(--line)}
   function ordSelfSheet() {
     if (!S.me || S.t.cert) return;
     var em = S.t.em && S.t.em.by === 'self' ? S.t.em : null, memo = em ? em.memo : '';
-    var rows = em ? em.items.map(function (x) { return { m: x.m, n: x.n }; }) : [{ m: '', n: 1 }];
+    var rows = em ? em.items.map(function (x) { return { m: x.m, n: x.n, t: x.t || '' }; }) : [{ m: '', n: 1, t: '' }];
     var v = document.createElement('div');
     v.className = 'srcsheet ordsheet'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', '실기 메뉴 적기');
-    function opts(sel) { return '<option value="">메뉴 고르기</option>' + PP.MAN.map(function (it) { return '<option value="' + it[0] + '"' + (it[0] === sel ? ' selected' : '') + '>' + esc(it[1]) + '</option>'; }).join(''); }
+    function opts(sel) { return '<option value="">메뉴 고르기</option>' + PP.MAN.map(function (it) { return '<option value="' + it[0] + '"' + (it[0] === sel ? ' selected' : '') + '>' + esc(it[1]) + '</option>'; }).join('') + '<option value="X"' + (sel === 'X' ? ' selected' : '') + '>✏️ 직접 적기</option>'; }
     function draw() {
       v.innerHTML = '<div class="ss"><p><b style="color:var(--br);font-size:16px">강사님이 알려 주신 실기 메뉴</b><br>같은 메뉴는 + 로 수량을 늘려요</p>'
         + rows.map(function (r, i) {
           return '<div class="om-row"><select data-i="' + i + '" aria-label="메뉴 ' + (i + 1) + '">' + opts(r.m) + '</select><span class="om-q"><button type="button" data-q="' + i + '" data-d="-1" aria-label="하나 빼기">−</button><b>' + r.n + '</b><button type="button" data-q="' + i + '" data-d="1" aria-label="하나 더">+</button></span>'
-            + (rows.length > 1 ? '<button class="om-x" type="button" data-del="' + i + '" aria-label="이 메뉴 빼기">✕</button>' : '') + '</div>';
+            + (rows.length > 1 ? '<button class="om-x" type="button" data-del="' + i + '" aria-label="이 메뉴 빼기">✕</button>' : '') + '</div>'
+            + (r.m === 'X' ? '<input class="om-memo om-t" data-t="' + i + '" type="text" maxlength="30" placeholder="메뉴 이름 (예: 신제품 버거)" value="' + esc(r.t) + '" aria-label="메뉴 ' + (i + 1) + ' 이름">' : '');
         }).join('')
         + (rows.length < 6 ? '<button class="btn" type="button" data-more>+ 메뉴 더하기</button>' : '')
         + '<input class="om-memo" type="text" maxlength="60" placeholder="메모 (예: 포장까지, 소스 따로)" value="' + esc(memo) + '" aria-label="메모">'
@@ -801,8 +802,8 @@ span.nm{border-style:solid;border-color:var(--line)}
     }
     draw(); document.body.appendChild(v);
     setTimeout(function () { v.classList.add('drawn'); }, 250);   // 다시 그릴 때 올라오는 움직임을 되풀이하지 않게
-    v.addEventListener('change', function (e) { var s = e.target.closest('select[data-i]'); if (s) rows[+s.getAttribute('data-i')].m = s.value; });
-    v.addEventListener('input', function (e) { if (e.target.classList.contains('om-memo')) memo = e.target.value; });
+    v.addEventListener('change', function (e) { var s = e.target.closest('select[data-i]'); if (s) { var r0 = rows[+s.getAttribute('data-i')], was = r0.m; r0.m = s.value; if ((was === 'X') !== (s.value === 'X')) { draw(); var ti = v.querySelector('[data-t="' + s.getAttribute('data-i') + '"]'); if (ti) ti.focus(); } } });
+    v.addEventListener('input', function (e) { if (e.target.hasAttribute('data-t')) { rows[+e.target.getAttribute('data-t')].t = e.target.value; return; } if (e.target.classList.contains('om-memo')) memo = e.target.value; });
     v.addEventListener('click', function (e) {
       if (e.target === v || e.target.closest('[data-x]')) return v.remove();
       var b = e.target.closest('button'); if (!b) return;
@@ -810,7 +811,7 @@ span.nm{border-style:solid;border-color:var(--line)}
       if (b.hasAttribute('data-del')) { rows.splice(+b.getAttribute('data-del'), 1); return draw(); }
       if (b.hasAttribute('data-more')) { rows.push({ m: '', n: 1 }); return draw(); }
       if (b.hasAttribute('data-save') || b.hasAttribute('data-clear')) {
-        var clear = b.hasAttribute('data-clear'), items = clear ? [] : rows.filter(function (r) { return r.m; });
+        var clear = b.hasAttribute('data-clear'), items = clear ? [] : rows.filter(function (r) { return r.m && (r.m !== 'X' || r.t.trim()); }).map(function (r) { return r.m === 'X' ? { m: 'X', t: r.t.trim(), n: r.n } : { m: r.m, n: r.n }; });
         if (!clear && !items.length) return PP.toast('메뉴를 하나 이상 골라 주세요');
         b.disabled = true;
         PP.api('orderSelf', { id: S.me.id, token: S.me.token, items: items, memo: clear ? '' : String(memo || '').trim() }).then(function (j) { v.remove(); setT(j.t, true); PP.toast(clear ? '지웠어요' : '메뉴를 적어 뒀어요'); },
@@ -971,7 +972,7 @@ span.nm{border-style:solid;border-color:var(--line)}
       if (!m || Date.now() - S.memAt > 60000) loadMem();
       m = m || { store: [], group: [] };
       return '<section class="pg">' + head('MEMORY', '추억 사진', '')
-        + '<p class="lead">교육 기간의 추억이에요. 강사님도 나도 올릴 수 있고, 매장에 돌아가서도 언제든 다시 볼 수 있어요.</p>'
+        + '<p class="lead">교육 기간의 추억이에요. 강사님도 나도 올릴 수 있고, ' + (isBasic() ? '매장에 돌아가서도 ' : '') + '언제든 다시 볼 수 있어요.</p>'
         + memSec('S', esc(t.store) + ' 사진', m.store) + memSec('G', esc(t.cohort) + ' 기수 단체 사진', m.group) + '</section>';
     },
     vid: function () {
@@ -979,7 +980,7 @@ span.nm{border-style:solid;border-color:var(--line)}
       if (!m || Date.now() - S.memAt > 60000) loadMem();
       var list = (m && m.video) || [];
       return '<section class="pg">' + head('VIDEO', '수료 동영상', '')
-        + '<p class="lead">' + esc(t.cohort) + ' 기수 수료 동영상이에요. 매장에 돌아가서도 언제든 다시 볼 수 있어요.</p>'
+        + '<p class="lead">' + esc(t.cohort) + ' 기수 ' + CN() + ' 동영상이에요. ' + (isBasic() ? '매장에 돌아가서도 ' : '') + '언제든 다시 볼 수 있어요.</p>'
         + (list.length ? list.map(function (v) {
           var id = encodeURIComponent(v.f);
           return '<div class="vbox"><div class="vframe"><iframe src="https://drive.google.com/file/d/' + id + '/preview" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="수료 동영상"></iframe></div>'
