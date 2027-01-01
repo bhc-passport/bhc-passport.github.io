@@ -921,9 +921,9 @@ span.nm{border-style:solid;border-color:var(--line)}
         if (hasPg('eval')) li.push('<b>실기평가</b> 사진을 올리고 강사님이 모두 확인하면 <b>실기평가 합격</b>이에요. 강사님이 메뉴를 앱으로 보내면 알림음과 함께 떠요.');
         if (hasPg('beer')) li.push('<b>비어존</b> 제품을 만들고 사진을 올려요.');
         if (hasPg('p15')) li.push('<b>나의 다짐</b>을 적어요.');
-        if (hasPg('mem')) li.push('<b>추억 사진</b>에서 점포 사진과 단체 사진을 함께 봐요.');
+        if (hasPg('mem')) li.push('<b>추억 사진</b>에서 교육 때 사진과 단체 사진을 함께 봐요.');
         li.push('모두 마치면 가맹교육팀장이 <b>' + CN() + ' 인증</b>을 해 드려요. 마지막 쪽에 금장 씰이 찍혀요.');
-        li.push('이 앱을 열면 내 사진과 직인을 <b>언제든</b> 다시 볼 수 있어요.');
+        li.push('이 앱을 열면 교육 때 <b>내가 만든 메뉴</b>를 <b>언제든</b> 다시 확인하고, 업무에 <b>활용</b>할 수 있어요.');
         return '<section class="pg">' + head('GUIDE', '사용법', '') + '<p class="lead"><b>' + esc(course().c) + '</b></p><ol class="how">' + li.map(function (x) { return '<li><span>' + x + '</span></li>'; }).join('') + '</ol></section>';
       }
       return '<section class="pg">' + head('GUIDE', '사용법', '2')
