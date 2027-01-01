@@ -1,4 +1,4 @@
-/* bhc 조리 수료 여권 — 교육생 앱 · 관리자 앱 공통 코드   made by J.G
+/* bhc 조리 수료 여권 — 교육생 앱 · 관리자 앱 공통 코드   Made by diningbrands
    시트 주소(endpoint)를 바꿀 때는 이 파일의 CONFIG만 고치고, 두 앱 index.html의 core.js?v= 숫자를 올려 주세요. */
 (function () {
   'use strict';
@@ -27,7 +27,7 @@
     for (var i = 0; i < PP.ALL.length; i++) if (PP.ALL[i][0] === key) return PP.ALL[i][1];
     if (key === 'PF') return '여권 사진';
     if (key === 'SG') return '소지자 서명';
-    if (key.charAt(0) === 'E') return '실기평가 ' + key.slice(1) + '번 치킨';
+    if (key.charAt(0) === 'E') return '실기평가 사진 ' + key.slice(1);
     if (key.charAt(0) === 'B') return '비어존 제품 ' + key.slice(1);
     return key;
   };
