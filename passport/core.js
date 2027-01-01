@@ -101,6 +101,7 @@
     'no cohort name': '기수 이름을 2자 이상 적어 주세요.',
     'cohort has trainees': '이 기수로 여권을 만든 교육생이 있어요. 한 번 더 확인하고 지워 주세요.',
     'chief only delete': '교육생이 있는 기수는 팀장만 지울 수 있어요.',
+    'chief only cohort': '기수 만들기 · 고치기 · 종료 · 삭제는 팀장만 할 수 있어요.',
     'unknown action': '기록 서버 코드가 예전 버전이에요. 시트의 Apps Script를 새 코드로 바꾸고 새 버전으로 배포해 주세요.'
   };
   PP.msg = function (e) { var c = (e && e.code) || String(e); return PP.MSG[c] || ('잠시 후 다시 해 주세요. (' + c + ')'); };
