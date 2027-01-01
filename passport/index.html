@@ -360,6 +360,8 @@ span.nm{border-style:solid;border-color:var(--line)}
   function CN() { var c = course(); return c && c.cert === '이수' ? '이수' : '수료'; }
   function hasPg(id) { return PAGES.some(function (p) { return p.id === id; }); }
   function pno(n) { return isBasic() ? n : ''; }
+  function pfOn() { var c = course(); return !c || c.pf !== false; }
+  function plOn(k) { var c = course(); return !c || !c.pl || c.pl.indexOf(k) >= 0; }
   function eul(w) { var c = w.charCodeAt(w.length - 1); if (c < 0xAC00 || c > 0xD7A3) return w + '을(를)'; return w + ((c - 0xAC00) % 28 ? '을' : '를'); }
   function applyCourse() {
     var c = course(), key = JSON.stringify(c || {});
@@ -905,7 +907,7 @@ span.nm{border-style:solid;border-color:var(--line)}
       var t = S.t, pf = t.profile, pfp = pendOf('PF')[0], sg = t.sign, sgp = pendOf('SG')[0];
       var photo = pfp ? '<img src="' + esc(pfp.dataUrl) + '" alt="여권 사진(올리는 중)">' : pf ? imgTag(pf, '여권 사진', 300) : ICON.cam + '<span>사진 넣기</span>';
       var sign = sgp ? '<img src="' + esc(sgp.dataUrl) + '" alt="내 서명(올리는 중)">' : sg ? imgTag(sg, '내 서명', 600) : '여기를 눌러 서명해 주세요';
-      return '<section class="pg">' + head('PASSPORT', '여권 정보', pno('1')) + '<div class="p1-top"><button type="button" class="pf" data-add="PF" aria-label="여권 사진 넣기">' + photo + '</button>'
+      return '<section class="pg">' + head('PASSPORT', '여권 정보', pno('1')) + '<div class="p1-top">' + (pfOn() ? '<button type="button" class="pf" data-add="PF" aria-label="여권 사진 넣기">' + photo + '</button>' : '')
         + '<dl class="dl"><dt>성명</dt><dd>' + esc(t.name) + '</dd><dt>점포명</dt><dd>' + esc(t.store) + '</dd><dt>기수</dt><dd>' + esc(t.cohort) + '</dd></dl></div>'
         + '<div class="p1-f"><div class="field"><span class="lab">직책</span>' + chips('role', t.role) + '</div>'
         + '<div class="field"><span class="lab">구분</span>' + chips('kind', t.kind) + '</div>'
@@ -959,9 +961,9 @@ span.nm{border-style:solid;border-color:var(--line)}
       var t = S.t, d = PP.store.get(KDRAFT, null), pl = t.pledge || {};
       if (d && d.id === t.id) pl = { a: d.a, b: d.b, c: d.c };
       return '<section class="pg">' + head('MY PLEDGE', '나의 다짐', pno('15'))
-        + '<div class="pl"><label for="pl-a">포부<small>bhc 점주로서 이루고 싶은 것</small></label><textarea id="pl-a" data-pl="a" rows="3" maxlength="600">' + esc(pl.a) + '</textarea></div>'
-        + '<div class="pl"><label for="pl-b">1달 뒤 내 모습<small>오픈 한 달 뒤 우리 매장</small></label><textarea id="pl-b" data-pl="b" rows="2" maxlength="600">' + esc(pl.b) + '</textarea></div>'
-        + '<div class="pl box"><label for="pl-c">1년 후 나에게<small>1년 뒤의 나에게 쓰는 편지</small></label><textarea id="pl-c" data-pl="c" rows="4" maxlength="1000">' + esc(pl.c) + '</textarea></div>'
+        + (plOn('a') ? '<div class="pl"><label for="pl-a">포부<small>' + (isBasic() ? 'bhc 점주로서 이루고 싶은 것' : '여기서 이루고 싶은 것') + '</small></label><textarea id="pl-a" data-pl="a" rows="3" maxlength="600">' + esc(pl.a) + '</textarea></div>' : '')
+        + (plOn('b') ? '<div class="pl"><label for="pl-b">1달 뒤 내 모습' + (isBasic() ? '<small>오픈 한 달 뒤 우리 매장</small>' : '') + '</label><textarea id="pl-b" data-pl="b" rows="2" maxlength="600">' + esc(pl.b) + '</textarea></div>' : '')
+        + (plOn('c') ? '<div class="pl box"><label for="pl-c">1년 후 나에게<small>1년 뒤의 나에게 쓰는 편지</small></label><textarea id="pl-c" data-pl="c" rows="4" maxlength="1000">' + esc(pl.c) + '</textarea></div>' : '')
         + '<button class="btn pri" type="button" data-save-pledge>다짐 저장하기</button><p class="save-note" id="save-note" role="status"></p></section>';
     },
     mem: function () {
@@ -1138,7 +1140,8 @@ span.nm{border-style:solid;border-color:var(--line)}
     var el = e.target;
     if (el.hasAttribute('data-info')) saveInfoSoon();
     if (el.hasAttribute('data-pl')) {
-      var d = { id: S.t.id, a: valOf('pl-a'), b: valOf('pl-b'), c: valOf('pl-c') };
+      var op = S.t.pledge || {}, pv = function (k) { var el = document.getElementById('pl-' + k); return el ? el.value : (op[k] || ''); };   // 숨긴 칸은 예전 내용 그대로
+      var d = { id: S.t.id, a: pv('a'), b: pv('b'), c: pv('c') };
       PP.store.set(KDRAFT, d);
       clearTimeout(plT); plT = setTimeout(function () { savePledge(false); }, 1500);
     }
@@ -1151,7 +1154,7 @@ span.nm{border-style:solid;border-color:var(--line)}
     var d = { id: S.me.id, token: S.me.token, role: chipVal(root, 'role'), kind: chipVal(root, 'kind'), type: chipVal(root, 'type') };
     PP.api('saveInfo', d).then(function (j) { S.t = j.t; PP.store.set(KT, j.t); note('저장했어요 ✓'); }, function (e) { note(PP.msg(e), true); });
   }
-  function flushDraft() { if (S.page === 'p15' && document.getElementById('pl-a')) { clearTimeout(plT); savePledge(false); } }
+  function flushDraft() { if (S.page === 'p15' && document.querySelector('[data-pl]')) { clearTimeout(plT); savePledge(false); } }
   function savePledge(manual) {
     var d = PP.store.get(KDRAFT, null);
     if (!d || d.id !== S.t.id) { if (manual) note('저장했어요 ✓'); return; }
@@ -1267,14 +1270,14 @@ span.nm{border-style:solid;border-color:var(--line)}
   /* 목차 */
   function pageStatus(id) {
     var t = S.t, c = counts();
-    if (id === 'p1') return t.profile && t.sign ? ['✔', 1] : ['사진·서명', 0];
+    if (id === 'p1') return (t.profile || !pfOn()) && t.sign ? ['✔', 1] : [pfOn() ? '사진·서명' : '서명', 0];
     if (id === 'prac') { var n = CP.filter(function (i) { return t.stamps[i[0]]; }).length, rp = redoCount(CP); return [n + ' / ' + CP.length + (rp ? ' · ↺ ' + rp : ''), n === CP.length]; }
     if (id === 'man') { var m = CM.filter(function (i) { return t.stamps[i[0]]; }).length, rm = redoCount(CM); return [m + ' / ' + CM.length + (rm ? ' · ↺ ' + rm : ''), m === CM.length]; }
     var ap = t.approvals || {};
     var rd = t.redo || {};
     if (id === 'eval') return [ap.E ? '✔ 합격' : rd.E ? '↺ 재인증' : c.ev + '장', !!ap.E];
     if (id === 'beer') return [ap.B ? '✔ 인증' : rd.B ? '↺ 재인증' : c.bz + '장', !!ap.B];
-    if (id === 'p15') return [(t.pledge && (t.pledge.a || t.pledge.c)) ? '✔' : '', !!(t.pledge && t.pledge.a)];
+    if (id === 'p15') { var pd = t.pledge || {}, ks = ['a', 'b', 'c'].filter(plOn), any = ks.some(function (k) { return pd[k]; }); return [any ? '✔' : '', ks.every(function (k) { return pd[k]; })]; }
     if (id === 'vid') { var vv = S.mem && S.mem.id === t.id ? (S.mem.video || []).length : 0; return [vv ? vv + '편' : '', 0]; }
     if (id === 'mem') { var mm = S.mem && S.mem.id === t.id ? S.mem.store.length + S.mem.group.length : 0; return [mm ? mm + '장' : '', 0]; }
     if (id === 'p16') return [t.cert ? '✔ 금장 씰' : '', !!t.cert];

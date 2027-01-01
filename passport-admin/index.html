@@ -341,7 +341,7 @@ body{background:#F1ECE4}
     var wn = S.list.filter(function (x) { return x.ready && !x.cert; }).length;
     document.getElementById('h-stats').innerHTML = S.cohort && S.listCo === S.cohort ? '<span><b>' + Object.keys(stores).length + '</b>개 점포</span><span><b>' + S.list.length + '</b>명</span><span>수료 인증 <b>' + nc + '</b>명</span>'
       + (wn ? '<span style="color:#8A3B00">직인 확인 기다림 <b>' + wn + '</b>명</span>' : '') : '';
-    if ((S.serverV || 1) < 12) document.getElementById('h-stats').innerHTML += '<span style="color:#B3261E">기록 서버를 새 코드(v12)로 바꿔 주세요</span>';
+    if ((S.serverV || 1) < 13) document.getElementById('h-stats').innerHTML += '<span style="color:#B3261E">기록 서버를 새 코드(v13)로 바꿔 주세요</span>';
     var hm = document.getElementById('h-mem'); if (hm) hm.innerHTML = '<div class="hbtns"><button class="btn" type="button" data-notice>📢 공지 보내기</button><button class="btn" type="button" data-links>📖 매뉴얼 링크</button></div>'
       + (S.cohort ? '<button class="btn mem-btn" type="button" data-order>🛵 실기 주문 보내기 · 실기평가 날</button>' : '')
       + (S.cohort ? '<button class="btn mem-btn" type="button" data-mem>📷 추억 사진 · 🎬 수료 동영상 올리기</button>' : '');
@@ -736,7 +736,7 @@ body{background:#F1ECE4}
       var pl = t.pledge || {};
       function p(title, v) { return '<div class="pledge"><h4>' + title + '</h4>' + (v ? '<p>' + esc(v) + '</p>' : '<p class="none">아직 안 썼어요</p>') + '</div>'; }
       return '<div class="pledge"><h4>소지자 서명 (나의 서약)</h4>' + (t.sign ? '<img class="signimg" src="' + esc(PP.thumb(t.sign, 600)) + '" alt="서명">' : '<p class="none">아직 서명하지 않았어요</p>') + '</div>'
-        + p('포부', pl.a) + p('1달 뒤 내 모습', pl.b) + p('1년 후 나에게', pl.c);
+        + (coHas(courseT(t), 'p15') ? PLN.filter(function (x) { return (courseT(t).pl || FULL.pl).indexOf(x[0]) >= 0; }).map(function (x) { return p(x[1], pl[x[0]]); }).join('') : '');
     }
   };
   function allBar(t, list, name) {
@@ -996,23 +996,29 @@ body{background:#F1ECE4}
   };
   var CKIND = [['basic', '가맹점 기초과정 (기본 · 전체)'], ['short', '단기 기초교육과정'], ['hq', '본사 임직원 교육'], ['kitchen', '직영점 주방인력'], ['newmenu', '운영과장 신제품 출시 전 교육'], ['custom', '직접 정하기']];
   var PGN = [['eval', '실기평가 사진'], ['beer', '비어존 사진'], ['p15', '나의 다짐'], ['mem', '추억 사진'], ['vid', '수료 동영상']];
-  var FULL = { k: 'basic', c: '가맹점 기초과정', pg: ['prac', 'man', 'eval', 'beer', 'p15', 'mem', 'vid', 'p16'], it: PP.ALL.map(function (x) { return x[0]; }), cert: '수료' };
+  var FULL = { k: 'basic', c: '가맹점 기초과정', pg: ['prac', 'man', 'eval', 'beer', 'p15', 'mem', 'vid', 'p16'], it: PP.ALL.map(function (x) { return x[0]; }), cert: '수료', pl: ['a', 'b', 'c'], pf: true };
+  var PLN = [['a', '포부'], ['b', '1달 뒤 내 모습'], ['c', '1년 후 나에게']];
   function coOf(name) { for (var i = 0; i < S.cohorts.length; i++) if (S.cohorts[i].name === name && S.cohorts[i].course) return S.cohorts[i].course; return FULL; }
   function courseT(t) { return (t && t.course) || coOf(t && t.cohort); }
   function coItems(c) { return PP.ALL.filter(function (x) { return c.it.indexOf(x[0]) >= 0; }); }
   function coHas(c, pg) { return c.pg.indexOf(pg) >= 0; }
   function cnOf(c) { return c.cert === '이수' ? '이수' : '수료'; }
-  function cfFrom(c) { c = c || FULL; return { k: c.k || 'basic', c: c.c || '', pg: c.pg.filter(function (x) { return PGN.some(function (p) { return p[0] === x; }); }), it: c.it.slice(), cert: cnOf(c), open: false }; }
+  function cfFrom(c) { c = c || FULL; return { k: c.k || 'basic', c: c.c || '', pg: c.pg.filter(function (x) { return PGN.some(function (p) { return p[0] === x; }); }), it: c.it.slice(), cert: cnOf(c), pl: (c.pl || FULL.pl).slice(), pf: c.pf !== false, open: false }; }
   function cfPreset(k) {
     var p = CPRE[k] || CPRE.basic;
-    S.cf.k = k; S.cf.c = p.c; S.cf.pg = p.pg.slice(); S.cf.it = p.it ? p.it.slice() : PP.ALL.map(function (x) { return x[0]; }); S.cf.cert = p.cert;
+    S.cf.k = k; S.cf.c = p.c; S.cf.pg = p.pg.slice(); S.cf.it = p.it ? p.it.slice() : PP.ALL.map(function (x) { return x[0]; }); S.cf.cert = p.cert; S.cf.pl = FULL.pl.slice(); S.cf.pf = true;
     if (k === 'custom') S.cf.open = true;
   }
-  function cfOut() { var f = S.cf; return { k: f.k, c: (f.c || '').trim() || (CPRE[f.k] || CPRE.basic).c || '교육과정', pg: ['prac', 'man'].concat(f.pg, ['p16']), it: f.it.slice(), cert: f.cert }; }
+  function cfOut() { var f = S.cf; return { k: f.k, c: (f.c || '').trim() || (CPRE[f.k] || CPRE.basic).c || '교육과정', pg: ['prac', 'man'].concat(f.pg, ['p16']), it: f.it.slice(), cert: f.cert, pl: f.pl.slice(), pf: f.pf }; }
   function cfSummary(f) {
     var nP = f.it.filter(function (k) { return /^P/.test(k); }).length, nM = f.it.length - nP, parts = [];
     if (f.it.length) parts.push(f.k === 'basic' && f.it.length === PP.ALL.length ? '실습 3 · 매뉴얼 22 (직인 25)' : '실습 항목 ' + f.it.length + '개' + (nP && nM ? ' (실습 ' + nP + ' · 메뉴 ' + nM + ')' : ''));
-    PGN.forEach(function (p) { if (f.pg.indexOf(p[0]) >= 0) parts.push(p[1]); });
+    PGN.forEach(function (p) {
+      if (f.pg.indexOf(p[0]) < 0) return;
+      if (p[0] === 'p15' && f.pl.length < 3) parts.push('나의 다짐(' + PLN.filter(function (x) { return f.pl.indexOf(x[0]) >= 0; }).map(function (x) { return x[1]; }).join(' · ') + ')');
+      else parts.push(p[1]);
+    });
+    if (!f.pf) parts.push('여권 사진 없음');
     parts.push(f.cert + ' 인증');
     return parts.join(' · ');
   }
@@ -1023,6 +1029,8 @@ body{background:#F1ECE4}
     if (!f.open) return h + '<button class="btn sm" type="button" data-act="cf-open">자세히 정하기</button></div>';
     h += '<div class="field"><label for="cf-name">과정 이름 <span style="font-weight:400;color:var(--mute)">(여권 표지 · 인증 쪽에 나와요)</span></label><input class="inp" id="cf-name" maxlength="30" value="' + esc(f.c) + '" placeholder="예: 본사 임직원 교육"></div>'
       + '<p class="cf-t">보이는 쪽</p><div class="cf-chips">' + PGN.map(function (p) { return '<button type="button" data-act="cf-pg" data-k="' + p[0] + '" aria-pressed="' + (f.pg.indexOf(p[0]) >= 0) + '">' + p[1] + '</button>'; }).join('') + '</div>'
+      + (f.pg.indexOf('p15') >= 0 ? '<p class="cf-t">나의 다짐 칸 <small>필요 없는 칸은 눌러서 빼요</small></p><div class="cf-chips">' + PLN.map(function (x) { return '<button type="button" data-act="cf-pl" data-k="' + x[0] + '" aria-pressed="' + (f.pl.indexOf(x[0]) >= 0) + '">' + x[1] + '</button>'; }).join('') + '</div>' : '')
+      + '<p class="cf-t">여권 정보 쪽</p><div class="cf-chips"><button type="button" data-act="cf-pf" aria-pressed="' + f.pf + '">여권 사진 칸</button></div>'
       + '<p class="cf-t">정해진 실습 항목 <small>' + f.it.length + '개 · 메뉴가 매번 다르면 비워 두세요</small></p>'
       + '<div class="cf-q"><button type="button" data-act="cf-all">전체</button><button type="button" data-act="cf-none">비우기</button></div>'
       + '<div class="cf-chips">' + PP.ALL.map(function (x) { return '<button type="button" data-act="cf-it" data-k="' + x[0] + '" aria-pressed="' + (f.it.indexOf(x[0]) >= 0) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>'
@@ -1041,6 +1049,8 @@ body{background:#F1ECE4}
     else if (act === 'cf-all') f.it = PP.ALL.map(function (x) { return x[0]; });
     else if (act === 'cf-none') f.it = [];
     else if (act === 'cf-cert') f.cert = k;
+    else if (act === 'cf-pf') f.pf = !f.pf;
+    else if (act === 'cf-pl') { var q = f.pl.indexOf(k); if (q >= 0) f.pl.splice(q, 1); else f.pl.push(k); if (!f.pl.length) { f.pl = FULL.pl.slice(); var r15 = f.pg.indexOf('p15'); if (r15 >= 0) f.pg.splice(r15, 1); } }
     cfDraw();
   }
 
