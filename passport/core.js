@@ -32,14 +32,15 @@
     PP.ALL = PP.PRAC.concat(PP.MAN);
   };
   PP.setNames(null);
-  PP.EVAL = 10; PP.BEER = 10; PP.MAX = 3;
+  PP.EVAL = 10; PP.BEER = 10; PP.SIDE = 8; PP.MAX = 3;
   PP.label = function (key) {
     for (var i = 0; i < PP.ALL.length; i++) if (PP.ALL[i][0] === key) return PP.ALL[i][1];
     if (PP.NM.hasOwnProperty(key)) return PP.NM[key] || ('매뉴얼 ' + key.slice(1) + '번 (빈칸)');
     if (key === 'PF') return '여권 사진';
     if (key === 'SG') return '소지자 서명';
     if (key.charAt(0) === 'E') return '실기평가 사진 ' + key.slice(1);
-    if (key.charAt(0) === 'B') return '비어존·사이드 메뉴 ' + key.slice(1);
+    if (key.charAt(0) === 'B') return '비어존 제품 ' + key.slice(1);
+    if (/^D\d/.test(key)) return '사이드 메뉴 ' + key.slice(1);
     return key;
   };
 
@@ -383,7 +384,7 @@
       if (!AC || AC.state !== 'running') return quiet();
       src = AC.createBufferSource(); src.buffer = buf;
       var g = AC.createGain(); g.gain.value = 1; src.connect(g); g.connect(AC.destination);
-      src.onended = function () { setTimeout(end, 250); };
+      src.onended = function () { setTimeout(end, 120); };
       src.start(0); h.sound = true; if (o.onstart) o.onstart();
       tm = setTimeout(end, buf.duration * 1000 + 2500);   // 끝났다는 신호가 안 와도
     }, quiet);
