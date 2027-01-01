@@ -482,7 +482,7 @@ span.nm{border-style:solid;border-color:var(--line)}
     renderInstallBtn();
   }
 
-  var CH = { type: ['딜리버리', '비어존', '면특화 비어존', '면특화 딜리버리', '직원 교육', '기타'], kind: ['신규 개설', '양도양수'], role: ['점주', '점장·매니저', '직원', '임직원'] };
+  var CH = { type: ['딜리버리', '비어존', '면특화 비어존', '면특화 딜리버리', '직원 교육', '기타'], kind: ['신규 개설', '양도양수', '기타'], role: ['점주', '점장·매니저', '직원', '임직원'] };
   function chips(group, cur) {
     return '<div class="chips" role="group" data-group="' + group + '">' + CH[group].map(function (v) {
       return '<button type="button" class="chip" aria-pressed="' + (v === cur) + '" data-v="' + esc(v) + '">' + esc(v) + '</button>';
