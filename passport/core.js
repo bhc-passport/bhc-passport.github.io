@@ -39,7 +39,7 @@
     if (key === 'PF') return '여권 사진';
     if (key === 'SG') return '소지자 서명';
     if (key.charAt(0) === 'E') return '실기평가 사진 ' + key.slice(1);
-    if (key.charAt(0) === 'B') return '비어존 제품 ' + key.slice(1);
+    if (key.charAt(0) === 'B') return '비어존·사이드 메뉴 ' + key.slice(1);
     return key;
   };
 
