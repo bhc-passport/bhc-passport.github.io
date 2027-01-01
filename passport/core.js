@@ -17,14 +17,25 @@
     ['M1', '뿌링클 한마리'], ['M2', '뿌링클·커링클 반반'], ['M3', '뿌링클 핫 콤보'], ['M4', '뿌링클 순살'],
     ['M5', '맛초킹 한마리'], ['M6', '레드킹 윙'], ['M7', '맛초킹·레드킹 순살'], ['M8', '닭똥집 튀김 3종'],
     ['M9', '치킨스넥·닭목살튀김'], ['M10', '후라이드 한마리'], ['M11', '양념킹 반반'], ['M12', '핫후라이드 스틱'],
-    ['M13', '양념킹 순살'], ['M14', '스윗칠리킹 한마리'], ['M15', '스윗칠리킹 반반'], ['M16', '콰삭킹 반·콰삭양념킹 반'],
-    ['M17', '콰삭킹 순살'], ['M18', '콰삭모짜킹 순살'], ['M19', '쏘이갈릭킹 (오리지널·순살)'], ['M20', '골드킹 3&7콤보'],
-    ['M21', '골드킹 순살'], ['M22', '알싹킹 한마리']
+    ['M13', '양념킹 순살'], ['M14', '스윗칠리킹 한마리'], ['M15', ''], ['M16', '콰삭킹 반·콰삭양념킹 반'],
+    ['M17', '콰삭킹 순살'], ['M18', '콰삭모짜킹 순살'], ['M19', '쏘이갈릭킹 (오리지널·순살)'], ['M20', '골드킹 한마리'],
+    ['M21', '골드킹 순살'], ['M22', '알싹킹 3&7콤보']
   ];
-  PP.ALL = PP.PRAC.concat(PP.MAN);
+  /* 메뉴 이름 (v15): 기수마다 관리자가 바꿀 수 있고, 비운 칸('')은 여권·주문 목록에서 빠진다.
+     PP.MAN_DEF = 22칸 전부(기본 이름), PP.MAN = 지금 쓰는 이름 중 빈칸이 아닌 것. PP.setNames(기수 이름)으로 바꾼다. */
+  PP.MAN_DEF = PP.MAN.slice();
+  PP.NM = {};
+  PP.setNames = function (mn) {
+    PP.NM = {};
+    PP.MAN = PP.MAN_DEF.map(function (it) { var n = mn && mn.hasOwnProperty(it[0]) ? String(mn[it[0]] || '') : it[1]; PP.NM[it[0]] = n; return [it[0], n]; })
+      .filter(function (it) { return it[1]; });
+    PP.ALL = PP.PRAC.concat(PP.MAN);
+  };
+  PP.setNames(null);
   PP.EVAL = 10; PP.BEER = 10; PP.MAX = 3;
   PP.label = function (key) {
     for (var i = 0; i < PP.ALL.length; i++) if (PP.ALL[i][0] === key) return PP.ALL[i][1];
+    if (PP.NM.hasOwnProperty(key)) return PP.NM[key] || ('매뉴얼 ' + key.slice(1) + '번 (빈칸)');
     if (key === 'PF') return '여권 사진';
     if (key === 'SG') return '소지자 서명';
     if (key.charAt(0) === 'E') return '실기평가 사진 ' + key.slice(1);

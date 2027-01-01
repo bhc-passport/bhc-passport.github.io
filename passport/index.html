@@ -360,20 +360,20 @@ span.nm{border-style:solid;border-color:var(--line)}
 .tc-card{position:relative;width:100%;max-width:420px;max-height:94vh;overflow:auto;padding:20px 18px 16px;border-radius:22px;background:var(--paper);box-shadow:0 16px 48px rgba(0,0,0,.35);text-align:center;animation:ordin .4s cubic-bezier(.2,.9,.3,1.2)}
 .tc-kick{margin:0;font:700 13px var(--ui);color:#B4530F;letter-spacing:.05em}
 .tc-card h2{margin:6px 0 4px;font:700 23px/1.35 var(--kr);color:var(--br);word-break:keep-all}
-.tc-sub{margin:0;font-size:14px;line-height:1.55;color:var(--mute);word-break:keep-all}
+.tc-sub{margin:0;font-size:14px;line-height:1.55;color:var(--mute);word-break:keep-all}.tc-sub b{white-space:nowrap}
 .tc-stage{position:relative;height:190px;margin:12px auto 6px;width:260px}
 .tc-env{position:absolute;left:20px;right:20px;bottom:6px;height:120px;border-radius:8px;background:#F7D98B;box-shadow:inset 0 0 0 2px #D9B35C,0 8px 18px rgba(0,0,0,.18)}
 .tc-env::before{content:"";position:absolute;inset:0;border-radius:8px;background:linear-gradient(150deg,transparent 49.5%,#EFC96A 50%) left/50% 100% no-repeat,linear-gradient(210deg,transparent 49.5%,#EFC96A 50%) right/50% 100% no-repeat;z-index:2}
 .tc-flap{position:absolute;left:0;right:0;top:0;height:70px;z-index:3;transform-origin:top;background:linear-gradient(to bottom right,#F2CF74 50%,transparent 50.5%) left/50% 100% no-repeat,linear-gradient(to bottom left,#F2CF74 50%,transparent 50.5%) right/50% 100% no-repeat;filter:drop-shadow(0 2px 0 #D9B35C);transition:transform .5s ease}
 .tc-seal{position:absolute;left:50%;top:52px;z-index:4;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#D23A3A,#A81D2E);color:#fff;font:900 12px/40px var(--ui);box-shadow:0 2px 4px rgba(0,0,0,.3);transition:opacity .3s,transform .3s}
-.tc-paper{position:absolute;left:14px;right:14px;top:10px;height:96px;z-index:1;border-radius:6px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.12);background-image:repeating-linear-gradient(#fff 0 17px,#F0E6D2 17px 18px);transition:transform .6s .25s cubic-bezier(.3,.9,.3,1)}
+.tc-paper{position:absolute;left:14px;right:14px;top:10px;height:96px;z-index:1;border-radius:6px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.12);background-image:repeating-linear-gradient(#fff 0 17px,#F0E6D2 17px 18px);opacity:0;transition:transform .6s .25s cubic-bezier(.3,.9,.3,1),opacity .2s .2s}
 .tc-stage .tc-pr{position:absolute;right:-14px;bottom:0;height:96px;z-index:5;transform:rotate(12deg);animation:tcpeek 1.6s ease-in-out infinite alternate;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
 @keyframes tcpeek{from{transform:rotate(12deg) translateY(0)}to{transform:rotate(6deg) translateY(-6px)}}
 .tc-stage.wiggle .tc-env{animation:tcwig 1.2s ease-in-out infinite}
 @keyframes tcwig{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-3deg)}84%{transform:rotate(3deg)}92%{transform:rotate(-2deg)}}
 .tc-stage.open .tc-flap{transform:rotateX(180deg)}
 .tc-stage.open .tc-seal{opacity:0;transform:scale(.4)}
-.tc-stage.open .tc-paper{transform:translateY(-64px)}
+.tc-stage.open .tc-paper{opacity:1;transform:translateY(-64px)}
 .tc-letter{position:relative;margin:10px 0 4px;padding:16px 16px 14px;border-radius:14px;background:#fff;border:1.5px solid #EADCBE;text-align:left;background-image:repeating-linear-gradient(transparent 0 31px,#F3EADB 31px 32px);background-position:0 44px;animation:ordin .45s cubic-bezier(.2,.9,.3,1.1)}
 .tc-to{margin:0 0 6px;font:700 14px var(--ui);color:#B4530F}
 .tc-body{margin:0;min-height:64px;font:400 25px/32px var(--pen);color:var(--ink);white-space:pre-wrap;word-break:keep-all}
@@ -396,7 +396,7 @@ span.nm{border-style:solid;border-color:var(--line)}
 <div class="mdl" id="mdl" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="안내"></div></div>
 <input type="file" id="file" accept="image/*" hidden>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
-<script src="core.js?v=16"></script>
+<script src="core.js?v=17"></script>
 <script>
 (function () {
   'use strict';
@@ -441,6 +441,7 @@ span.nm{border-style:solid;border-color:var(--line)}
     if (key === COkey) return; COkey = key;
     var pg = c ? c.pg : null, it = c ? c.it : null;
     function inIt(x) { return !it || it.indexOf(x[0]) >= 0; }
+    PP.setNames(c && c.mn);   // 기수 메뉴 이름 (v15) · 빈칸 메뉴는 빠짐
     CP = PP.PRAC.filter(inIt); CM = PP.MAN.filter(inIt); CALL = CP.concat(CM);
     PAGES = ALL_PAGES.filter(function (p) { return p.id === 'cover' || p.id === 'p1' || p.id === 'p2' || !pg || pg.indexOf(p.id) >= 0; }).map(function (p) {
       var t = p.t;
