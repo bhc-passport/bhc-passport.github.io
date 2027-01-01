@@ -191,6 +191,20 @@ main.pages{flex:1;padding:12px 12px 100px}
 .srcsheet .btn{min-height:58px;font-size:17px}
 @keyframes ssup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.srcsheet .ss{animation:none}}
+/* 개인정보 동의 (v11) */
+.ag-box{padding:14px;border:1.5px solid #E2D3B2;border-radius:14px;background:#FFFBF0}
+.ag-t{margin:0 0 8px;font-family:var(--ui);font-size:15.5px;font-weight:700;color:var(--br)}
+.ag-t b{color:#B4530F;font-size:13px}
+.ag-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0 0 10px;font-size:13.5px;line-height:1.55}
+.ag-dl dt{font-weight:700;color:var(--br);white-space:nowrap}
+.ag-dl dd{margin:0;color:var(--ink);word-break:keep-all}
+.ag-ck{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;background:#fff;border:1.5px solid var(--br);font-size:15px;font-weight:700;line-height:1.5;color:var(--ink);cursor:pointer}
+.ag-ck input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--br)}
+.agpop{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(43,33,24,.62)}
+.ag-card{width:100%;max-width:440px;max-height:92vh;overflow:auto;padding:18px;border-radius:18px;background:var(--paper);box-shadow:0 12px 40px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:12px}
+.ag-card h2{margin:0;font-family:var(--ui);font-size:19px;color:var(--br)}
+.ag-card p{margin:0;font-size:14px;line-height:1.6;color:var(--ink)}
+.ag-card .btn{min-height:56px}
 /* 실기 주문 (v10) */
 .ordpop{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(43,33,24,.62)}
 .ord-card{width:100%;max-width:420px;max-height:92vh;overflow:auto;border-radius:20px;background:#fff;box-shadow:0 16px 48px rgba(0,0,0,.35);animation:ordin .35s cubic-bezier(.2,.9,.3,1.2)}
@@ -299,7 +313,7 @@ main.pages{flex:1;padding:12px 12px 100px}
 <div class="mdl" id="mdl" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="안내"></div></div>
 <input type="file" id="file" accept="image/*" hidden>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
-<script src="core.js?v=11"></script>
+<script src="core.js?v=12"></script>
 <script>
 (function () {
   'use strict';
@@ -329,6 +343,29 @@ main.pages{flex:1;padding:12px 12px 100px}
     { id: 'p16', t: '16쪽 · 수료 인증', dish: 'kwasakmozza' }
   ];
   function pidx(id) { for (var i = 0; i < PAGES.length; i++) if (PAGES[i].id === id) return i; return 0; }
+  /* ───────── 교육과정 (v11): 기수마다 보이는 쪽 · 실습 항목 · 마지막 인증 이름(수료/이수)이 다름 ───────── */
+  var ALL_PAGES = PAGES.slice(), CP = PP.PRAC, CM = PP.MAN, CALL = PP.ALL, COkey = null;
+  function course() { return (S.t && S.t.course) || null; }
+  function isBasic() { var c = course(); return !c || c.k === 'basic'; }
+  function CN() { var c = course(); return c && c.cert === '이수' ? '이수' : '수료'; }
+  function hasPg(id) { return PAGES.some(function (p) { return p.id === id; }); }
+  function pno(n) { return isBasic() ? n : ''; }
+  function eul(w) { var c = w.charCodeAt(w.length - 1); if (c < 0xAC00 || c > 0xD7A3) return w + '을(를)'; return w + ((c - 0xAC00) % 28 ? '을' : '를'); }
+  function applyCourse() {
+    var c = course(), key = JSON.stringify(c || {});
+    if (key === COkey) return; COkey = key;
+    var pg = c ? c.pg : null, it = c ? c.it : null;
+    function inIt(x) { return !it || it.indexOf(x[0]) >= 0; }
+    CP = PP.PRAC.filter(inIt); CM = PP.MAN.filter(inIt); CALL = CP.concat(CM);
+    PAGES = ALL_PAGES.filter(function (p) { return p.id === 'cover' || p.id === 'p1' || p.id === 'p2' || !pg || pg.indexOf(p.id) >= 0; }).map(function (p) {
+      var t = p.t;
+      if (!isBasic()) t = t.replace(/^\d+쪽 · /, '');
+      if (p.id === 'man' && !isBasic()) t = '실습 메뉴';
+      if (p.id === 'p16') t = t.replace('수료 인증', CN() + ' 인증');
+      return { id: p.id, t: t, dish: p.dish };
+    });
+    if (S.page && S.page !== 'cover' && !hasPg(S.page)) S.page = 'cover';
+  }
 
   /* ───────── 사진 대기열 (IndexedDB · 신호가 약해도 사진이 사라지지 않게) ───────── */
   var DB = (function () {
@@ -391,7 +428,7 @@ main.pages{flex:1;padding:12px 12px 100px}
   /* ───────── 서버 상태 ───────── */
   function setT(t, quiet) {
     var old = S.t;
-    S.t = t; PP.store.set(KT, t);
+    S.t = t; PP.store.set(KT, t); applyCourse();
     if (old && !quiet) {
       var newS = Object.keys(t.stamps || {}).filter(function (k) { return !(old.stamps || {})[k]; });
       if (newS.length) PP.toast('직인이 ' + newS.length + '개 새로 찍혔어요 👏');
@@ -399,11 +436,11 @@ main.pages{flex:1;padding:12px 12px 100px}
     }
     var ae = document.activeElement, typing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && app.contains(ae);
     if (!typing && S.page !== 'vid') renderPage();
-    renderProg(); renderBar(); ordCheck();
+    renderProg(); renderBar(); ordCheck(); agreeCheck();
   }
   window.PPbusy = function () {
     var ae = document.activeElement;
-    return !!(S.pend.length || S.memUp.length || document.querySelector('.viewer,.ntpop,.ntlist,.ordpop,.ordsheet') || !mdl.hidden || (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)));
+    return !!(S.pend.length || S.memUp.length || document.querySelector('.viewer,.ntpop,.ntlist,.ordpop,.ordsheet,.agpop') || !mdl.hidden || (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)));
   };
   var syncing = false;
   function sync(manual) {
@@ -420,9 +457,9 @@ main.pages{flex:1;padding:12px 12px 100px}
 
   /* ───────── 첫 화면 ───────── */
   function coverHTML(t) {
-    var f = t ? '<dl class="cv-f"><dt>기수</dt><dd>' + esc(t.cohort) + '</dd><dt>교육기간</dt><dd>' + esc(t.period) + '</dd><dt>매장 타입</dt><dd>' + esc(t.type) + '</dd></dl>' : '';
+    var f = t ? '<dl class="cv-f">' + (t.course && t.course.k !== 'basic' ? '<dt>교육과정</dt><dd>' + esc(t.course.c) + '</dd>' : '') + '<dt>기수</dt><dd>' + esc(t.cohort) + '</dd><dt>교육기간</dt><dd>' + esc(t.period) + '</dd><dt>매장 타입</dt><dd>' + esc(t.type) + '</dd></dl>' : '';
     return '<div class="cover"><img class="cv-emb" src="assets/emblem.png" alt="bhc chicken 원형 로고"><h1>조리 수료 여권</h1>'
-      + '<p class="cv-en">bhc BASIC COURSE<br>COOKING PASSPORT</p>' + f + '</div>';
+      + '<p class="cv-en">bhc ' + (t && t.course && t.course.k !== 'basic' ? 'TRAINING COURSE' : 'BASIC COURSE') + '<br>COOKING PASSPORT</p>' + f + '</div>';
   }
   function showWelcome() {
     document.body.classList.remove('in-book');
@@ -458,12 +495,13 @@ main.pages{flex:1;padding:12px 12px 100px}
       + '<div class="field"><span class="lab">구분</span>' + chips('kind', '') + '</div>'
       + '<div class="field"><label for="r-p4">휴대폰 번호 뒤 4자리</label><input class="inp" id="r-p4" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="예: 1234" autocomplete="off">'
       + '<span class="hint">휴대폰을 바꾸거나 앱을 다시 깔았을 때, 이름 · 점포명과 함께 내 여권을 다시 여는 데 써요.</span></div>'
+      + agreeHTML()
       + '<p class="err" id="r-err" role="alert"></p>'
       + '<button class="btn pri" type="button" id="r-go">여권 만들기</button></div></main>';
     var sel = document.getElementById('r-cohort'), per = document.getElementById('r-period'), list = [];
     PP.api('cohorts', {}).then(function (j) {
       list = j.cohorts || [];
-      sel.innerHTML = list.length ? '<option value="">기수를 골라 주세요</option>' + list.map(function (c, i) { return '<option value="' + i + '">' + esc(c.name) + '</option>'; }).join('')
+      sel.innerHTML = list.length ? '<option value="">기수를 골라 주세요</option>' + list.map(function (c, i) { return '<option value="' + i + '">' + esc(c.name) + (c.course && c.course.k !== 'basic' ? ' · ' + esc(c.course.c) : '') + '</option>'; }).join('')
         : '<option value="">열린 기수가 없어요 · 강사님께 알려 주세요</option>';
       if (list.length === 1) { sel.value = '0'; per.textContent = '교육기간 ' + list[0].period; }
     }, function (e) { sel.innerHTML = '<option value="">기수를 불러오지 못했어요</option>'; document.getElementById('r-err').textContent = PP.msg(e); });
@@ -477,6 +515,8 @@ main.pages{flex:1;padding:12px 12px 100px}
       if (d.store.length < 2) return (err.textContent = PP.MSG['no store']);
       if (d.name.length < 2) return (err.textContent = PP.MSG['no name']);
       if (d.phone4.length !== 4) return (err.textContent = PP.MSG['no phone4']);
+      if (!document.getElementById('ag-ck').checked) { err.textContent = PP.MSG['need agree']; document.querySelector('.ag-ck').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+      d.agree = true;
       btn.disabled = true; btn.textContent = '만드는 중…';
       PP.api('register', d).then(function (j) { login(j); if (j.again) PP.toast('이미 만든 여권이 있어서 그 여권을 열었어요'); }, function (e) { err.textContent = PP.msg(e); btn.disabled = false; btn.textContent = '여권 만들기'; });
     });
@@ -518,7 +558,7 @@ main.pages{flex:1;padding:12px 12px 100px}
     document.getElementById('btn-sync').addEventListener('click', function () { sync(true); pump(); });
     document.getElementById('btn-menu').addEventListener('click', showToc);
     document.getElementById('btn-nt').addEventListener('click', showNtList);
-    ntBadge(); setTimeout(function () { loadNotices(true); ordCheck(); }, 300);
+    ntBadge(); setTimeout(function () { loadNotices(true); ordCheck(); agreeCheck(); }, 300);
     document.getElementById('pn').addEventListener('click', showToc);
     document.getElementById('pv').addEventListener('click', function () { go(pidx(S.page) - 1); });
     document.getElementById('nx').addEventListener('click', function () { go(pidx(S.page) + 1); });
@@ -553,7 +593,7 @@ main.pages{flex:1;padding:12px 12px 100px}
   }
   function counts() {
     var t = S.t || { stamps: {}, photos: {} }, st = 0, ph = 0, ev = 0, bz = 0;
-    PP.ALL.forEach(function (it) { if (t.stamps[it[0]]) st++; });
+    CALL.forEach(function (it) { if (t.stamps[it[0]]) st++; });
     Object.keys(t.photos).forEach(function (k) {
       if (k === 'PF' || k === 'SG') return;
       ph += t.photos[k].length;
@@ -564,12 +604,13 @@ main.pages{flex:1;padding:12px 12px 100px}
   function renderProg() {
     var el = document.getElementById('prog'); if (!el || !S.t) return;
     var c = counts(), n = S.pend.filter(function (p) { return S.me && p.tid === S.me.id; }).length;
-    el.innerHTML = '<span>직인 ' + c.st + '/' + PP.ALL.length + '</span><span class="pbar" aria-hidden="true"><i style="width:' + Math.round(c.st / PP.ALL.length * 100) + '%"></i></span>'
+    el.innerHTML = (CALL.length ? '<span>직인 ' + c.st + '/' + CALL.length + '</span><span class="pbar" aria-hidden="true"><i style="width:' + Math.round(c.st / CALL.length * 100) + '%"></i></span>' : '<span style="flex:1">' + esc((course() || {}).c || '') + '</span>')
       + (n ? '<span class="q">' + (navigator.onLine === false ? '보낼 사진 ' + n + '장 · 인터넷 연결되면 올려요' : '사진 ' + n + '장 올리는 중') + '</span>' : '<span>사진 ' + c.ph + '장</span>')
-      + (S.t.cert ? '<span style="color:var(--ok)">✔ 수료</span>' : '');
+      + (S.t.cert ? '<span style="color:var(--ok)">✔ ' + CN() + '</span>' : '');
   }
   function renderPage() {
     var host = document.getElementById('pages'); if (!host || !S.t) return;
+    applyCourse();
     var i = pidx(S.page), P = PAGES[i];
     host.setAttribute('tabindex', '-1');
     host.innerHTML = PAGE[P.id]() + '<p class="madeby center" style="margin-top:18px">made by J.G</p>';
@@ -651,6 +692,35 @@ main.pages{flex:1;padding:12px 12px 100px}
     v.addEventListener('click', function (e) { if (e.target === v || e.target.closest('[data-x]')) close(); });
     ntRead(list.filter(function (n) { return !n.read; }).map(function (n) { return n.id; }));
     if (S.me) loadNotices(false);
+  }
+
+  /* ───────── 개인정보 수집·이용 동의 (v11): 여권을 만들기 전에 받고, 예전에 만든 여권은 앱을 열 때 한 번 받는다 ───────── */
+  function agreeHTML() {
+    return '<div class="ag-box"><p class="ag-t">개인정보 수집·이용 동의 <b>(필수)</b></p><dl class="ag-dl">'
+      + '<dt>모으는 것</dt><dd>이름, 점포명, 휴대폰 번호 뒤 4자리, 직책·매장 타입, 여권 사진·서명, 실습·메뉴 사진, 나의 다짐, 추억 사진(얼굴이 나올 수 있어요)</dd>'
+      + '<dt>쓰는 곳</dt><dd>조리 교육 실습 확인, 강사 직인과 수료(이수) 인증, 교육 기록 관리</dd>'
+      + '<dt>보관</dt><dd>bhc 가맹교육팀 교육 기록(구글 시트·드라이브)에 회사 교육 기록 보관 기준에 따라 보관해요. 지우고 싶으면 가맹교육팀에 말씀해 주세요.</dd>'
+      + '<dt>거부</dt><dd>동의하지 않을 수 있어요. 다만 동의하지 않으면 여권 앱을 쓸 수 없어요. 강사님께 말씀하시면 다른 방법으로 교육을 확인해 드려요.</dd></dl>'
+      + '<label class="ag-ck"><input type="checkbox" id="ag-ck"><span>위 내용을 읽었고, 개인정보 수집·이용에 동의합니다.</span></label></div>';
+  }
+  var agSkip = false;
+  function agreeCheck() {
+    if (!S.me || !S.t || S.t.ag || agSkip || document.querySelector('.agpop') || !document.body.classList.contains('in-book')) return;
+    var v = document.createElement('div');
+    v.className = 'agpop'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', '개인정보 수집·이용 동의');
+    v.innerHTML = '<div class="ag-card"><h2>여권을 계속 쓰기 전에 확인해 주세요</h2><p>조리 수료 여권은 교육 확인을 위해 이름과 실습 메뉴 사진 등을 앱과 교육 기록에 저장해요.</p>'
+      + agreeHTML() + '<button class="btn pri" type="button" data-ok disabled>동의하고 계속하기</button></div>';
+    document.body.appendChild(v);
+    var ck = v.querySelector('#ag-ck'), ok = v.querySelector('[data-ok]');
+    ck.addEventListener('change', function () { ok.disabled = !ck.checked; });
+    ok.addEventListener('click', function () {
+      ok.disabled = true; ok.textContent = '저장하는 중…';
+      PP.api('agree', { id: S.me.id, token: S.me.token }).then(function (j) { v.remove(); setT(j.t, true); PP.toast('동의해 주셔서 고마워요'); },
+        function (e) {
+          if (e.code === 'unknown action') { agSkip = true; v.remove(); return; }   // 서버를 새 코드로 바꾸기 전: 이번에는 넘어가고 다음에 다시 받음
+          ok.disabled = false; ok.textContent = '동의하고 계속하기'; PP.toast(PP.msg(e), 4000);
+        });
+    });
   }
 
   /* ───────── 실기 주문 (v10): 관리자가 보낸 메뉴가 알림음과 함께 팝업 · 말로 들은 메뉴는 직접 적어 두기 ───────── */
@@ -815,17 +885,17 @@ main.pages{flex:1;padding:12px 12px 100px}
     cover: function () {
       var c = counts(), t = S.t;
       return '<section class="pg bare">' + coverHTML(t) + '</section>'
-        + '<div class="sum"><div><b>' + c.st + '<small style="font-size:14px"> / ' + PP.ALL.length + '</small></b><span>찍힌 직인</span></div>'
-        + '<div><b>' + c.ph + '<small style="font-size:14px">장</small></b><span>올린 실습 사진</span></div>'
-        + '<div><b>' + c.ev + '<small style="font-size:14px"> / ' + PP.EVAL + '</small></b><span>실기평가 사진' + ((t.approvals || {}).E ? ' · ✔ 합격' : '') + '</span></div>'
-        + '<div><b>' + c.bz + '<small style="font-size:14px"> / ' + PP.BEER + '</small></b><span>비어존 사진' + ((t.approvals || {}).B ? ' · ✔ 인증' : '') + '</span></div>'
-        + '<div class="wide">' + (t.cert ? '<b style="color:var(--ok)">✔ 수료 인증 완료 · ' + esc(PP.day(t.cert.at)) + '</b>' : redoCount() ? '<b style="color:#B4530F">↺ 다시 만들어 올릴 항목이 ' + redoCount() + '개 있어요</b>' : '<b>[다음 ›]을 눌러 여권을 넘겨 보세요</b>') + '</div></div>';
+        + '<div class="sum">' + (CALL.length ? '<div><b>' + c.st + '<small style="font-size:14px"> / ' + CALL.length + '</small></b><span>찍힌 직인</span></div>'
+        + '<div><b>' + c.ph + '<small style="font-size:14px">장</small></b><span>올린 실습 사진</span></div>' : '')
+        + (hasPg('eval') ? '<div><b>' + c.ev + '<small style="font-size:14px"> / ' + PP.EVAL + '</small></b><span>실기평가 사진' + ((t.approvals || {}).E ? ' · ✔ 합격' : '') + '</span></div>' : '')
+        + (hasPg('beer') ? '<div><b>' + c.bz + '<small style="font-size:14px"> / ' + PP.BEER + '</small></b><span>비어존 사진' + ((t.approvals || {}).B ? ' · ✔ 인증' : '') + '</span></div>' : '')
+        + '<div class="wide">' + (t.cert ? '<b style="color:var(--ok)">✔ ' + CN() + ' 인증 완료 · ' + esc(PP.day(t.cert.at)) + '</b>' : redoCount() ? '<b style="color:#B4530F">↺ 다시 만들어 올릴 항목이 ' + redoCount() + '개 있어요</b>' : '<b>[다음 ›]을 눌러 여권을 넘겨 보세요</b>') + '</div></div>';
     },
     p1: function () {
       var t = S.t, pf = t.profile, pfp = pendOf('PF')[0], sg = t.sign, sgp = pendOf('SG')[0];
       var photo = pfp ? '<img src="' + esc(pfp.dataUrl) + '" alt="여권 사진(올리는 중)">' : pf ? imgTag(pf, '여권 사진', 300) : ICON.cam + '<span>사진 넣기</span>';
       var sign = sgp ? '<img src="' + esc(sgp.dataUrl) + '" alt="내 서명(올리는 중)">' : sg ? imgTag(sg, '내 서명', 600) : '여기를 눌러 서명해 주세요';
-      return '<section class="pg">' + head('PASSPORT', '여권 정보', '1') + '<div class="p1-top"><button type="button" class="pf" data-add="PF" aria-label="여권 사진 넣기">' + photo + '</button>'
+      return '<section class="pg">' + head('PASSPORT', '여권 정보', pno('1')) + '<div class="p1-top"><button type="button" class="pf" data-add="PF" aria-label="여권 사진 넣기">' + photo + '</button>'
         + '<dl class="dl"><dt>성명</dt><dd>' + esc(t.name) + '</dd><dt>점포명</dt><dd>' + esc(t.store) + '</dd><dt>기수</dt><dd>' + esc(t.cohort) + '</dd></dl></div>'
         + '<div class="p1-f"><div class="field"><span class="lab">직책</span>' + chips('role', t.role) + '</div>'
         + '<div class="field"><span class="lab">구분</span>' + chips('kind', t.kind) + '</div>'
@@ -835,6 +905,17 @@ main.pages{flex:1;padding:12px 12px 100px}
         + '<p class="save-note" id="save-note" role="status"></p></section>';
     },
     p2: function () {
+      if (!isBasic()) {
+        var li = [];
+        if (CALL.length) li.push('실습을 마칠 때마다 <b>강사님께 확인</b> 후 제품 <b>사진</b>을 올려요. 강사님이 확인하면 <b>GOOD 직인</b>이 찍혀요.');
+        if (hasPg('eval')) li.push('<b>실기평가</b> 사진을 올리고 강사님이 모두 확인하면 <b>실기평가 합격</b>이에요. 강사님이 메뉴를 앱으로 보내면 알림음과 함께 떠요.');
+        if (hasPg('beer')) li.push('<b>비어존</b> 제품을 만들고 사진을 올려요.');
+        if (hasPg('p15')) li.push('<b>나의 다짐</b>을 적어요.');
+        if (hasPg('mem')) li.push('<b>추억 사진</b>에서 점포 사진과 단체 사진을 함께 봐요.');
+        li.push('모두 마치면 가맹교육팀장이 <b>' + CN() + ' 인증</b>을 해 드려요. 마지막 쪽에 금장 씰이 찍혀요.');
+        li.push('이 앱을 열면 내 사진과 직인을 <b>언제든</b> 다시 볼 수 있어요.');
+        return '<section class="pg">' + head('GUIDE', '사용법', '') + '<p class="lead"><b>' + esc(course().c) + '</b></p><ol class="how">' + li.map(function (x) { return '<li><span>' + x + '</span></li>'; }).join('') + '</ol></section>';
+      }
       return '<section class="pg">' + head('GUIDE', '사용법', '2')
         + '<ol class="how"><li><span>실습을 마칠 때마다 <b>실습 강사님께 확인</b> 후 제품 <b>사진</b>을 올려요.</span></li>'
         + '<li><span>강사님이 확인하면 항목 옆에 <b>GOOD 직인</b>이 찍혀요. 위쪽 ↻을 누르면 바로 보여요.</span></li>'
@@ -847,27 +928,27 @@ main.pages{flex:1;padding:12px 12px 100px}
         + '<tr><th>5일차</th><td>사이드·비어존 실습, 나의 다짐, 수료식</td></tr></table><p class="days-note">상기 프로그램은 일정상 변경될 수 있습니다.</p></section>';
     },
     prac: function () {
-      return '<section class="pg">' + head('CHECK', '실습 체크', '') + secProg(PP.PRAC) + (S.t.cert ? '<p class="locknote">수료 인증이 끝난 여권이라 사진을 더 올리거나 지울 수 없어요. 올린 사진과 직인은 언제든 볼 수 있어요.</p>' : '') + '<p class="lead">1번은 실습한 모습을 찍어 올리고, 2·3번은 안내 사진을 보고 [다 봤어요]를 눌러 주세요. 강사님이 확인하고 직인을 찍어 드려요.</p>'
-        + '<div class="items">' + PP.PRAC.map(function (it, i) { return itemCard(it[0], it[1], i + 1); }).join('') + '</div></section>';
+      return '<section class="pg">' + head('CHECK', '실습 체크', '') + secProg(CP) + (S.t.cert ? '<p class="locknote">' + CN() + ' 인증이 끝난 여권이라 사진을 더 올리거나 지울 수 없어요. 올린 사진과 직인은 언제든 볼 수 있어요.</p>' : '') + '<p class="lead">1번은 실습한 모습을 찍어 올리고, 2·3번은 안내 사진을 보고 [다 봤어요]를 눌러 주세요. 강사님이 확인하고 직인을 찍어 드려요.</p>'
+        + '<div class="items">' + CP.map(function (it, i) { return itemCard(it[0], it[1], i + 1); }).join('') + '</div></section>';
     },
     man: function () {
-      return '<section class="pg">' + head('MANUAL', '매뉴얼 인지', '') + secProg(PP.MAN) + (S.t.cert ? '<p class="locknote">수료 인증이 끝난 여권이라 사진을 더 올리거나 지울 수 없어요. 올린 사진과 직인은 언제든 볼 수 있어요.</p>' : '') + '<p class="lead">메뉴를 만들고 완성 사진을 올려 주세요. 매뉴얼대로 만들었는지 강사님이 확인해요. 직인이 찍히기 전까지는 사진을 눌러 바꾸거나 지울 수 있어요.</p>'
-        + '<div class="items">' + PP.MAN.map(function (it, i) { return itemCard(it[0], it[1], i + 1); }).join('') + '</div></section>';
+      return '<section class="pg">' + (isBasic() ? head('MANUAL', '매뉴얼 인지', '') : head('PRACTICE', '실습 메뉴', '')) + secProg(CM) + (S.t.cert ? '<p class="locknote">' + CN() + ' 인증이 끝난 여권이라 사진을 더 올리거나 지울 수 없어요. 올린 사진과 직인은 언제든 볼 수 있어요.</p>' : '') + '<p class="lead">메뉴를 만들고 완성 사진을 올려 주세요. 매뉴얼대로 만들었는지 강사님이 확인해요. 직인이 찍히기 전까지는 사진을 눌러 바꾸거나 지울 수 있어요.</p>'
+        + '<div class="items">' + CM.map(function (it, i) { return itemCard(it[0], it[1], i + 1); }).join('') + '</div></section>';
     },
     eval: function () {
       var h = '';
       for (var i = 1; i <= PP.EVAL; i++) h += cell('E' + i, '사진 ' + i, '실기평가 사진 ' + i);
-      return '<section class="pg">' + head('TEST', '실기평가 사진', '') + (S.t.cert ? '<p class="locknote">수료 인증이 끝난 여권이라 사진을 더 올리거나 지울 수 없어요. 올린 사진과 직인은 언제든 볼 수 있어요.</p>' : '') + ordBox() + '<p class="lead">4일차 복합주문 실기평가에서 만든 치킨 4마리를 한 마리씩 찍어 올려 주세요. 10장까지 올릴 수 있어요.</p>' + apBox('E') + '<div class="grid">' + h + '</div></section>';
+      return '<section class="pg">' + head('TEST', '실기평가 사진', '') + (S.t.cert ? '<p class="locknote">' + CN() + ' 인증이 끝난 여권이라 사진을 더 올리거나 지울 수 없어요. 올린 사진과 직인은 언제든 볼 수 있어요.</p>' : '') + ordBox() + '<p class="lead">4일차 복합주문 실기평가에서 만든 치킨 4마리를 한 마리씩 찍어 올려 주세요. 10장까지 올릴 수 있어요.</p>' + apBox('E') + '<div class="grid">' + h + '</div></section>';
     },
     beer: function () {
       var h = '';
       for (var i = 1; i <= PP.BEER; i++) h += cell('B' + i, '제품 ' + i, '비어존 제품 ' + i);
-      return '<section class="pg">' + head('BEER ZONE', '비어존 제품 사진', '') + (S.t.cert ? '<p class="locknote">수료 인증이 끝난 여권이라 사진을 더 올리거나 지울 수 없어요. 올린 사진과 직인은 언제든 볼 수 있어요.</p>' : '') + '<p class="lead">비어존 실습에서 만든 제품을 10장까지 올릴 수 있어요.</p>' + apBox('B') + '<div class="grid">' + h + '</div></section>';
+      return '<section class="pg">' + head('BEER ZONE', '비어존 제품 사진', '') + (S.t.cert ? '<p class="locknote">' + CN() + ' 인증이 끝난 여권이라 사진을 더 올리거나 지울 수 없어요. 올린 사진과 직인은 언제든 볼 수 있어요.</p>' : '') + '<p class="lead">비어존 실습에서 만든 제품을 10장까지 올릴 수 있어요.</p>' + apBox('B') + '<div class="grid">' + h + '</div></section>';
     },
     p15: function () {
       var t = S.t, d = PP.store.get(KDRAFT, null), pl = t.pledge || {};
       if (d && d.id === t.id) pl = { a: d.a, b: d.b, c: d.c };
-      return '<section class="pg">' + head('MY PLEDGE', '나의 다짐', '15')
+      return '<section class="pg">' + head('MY PLEDGE', '나의 다짐', pno('15'))
         + '<div class="pl"><label for="pl-a">포부<small>bhc 점주로서 이루고 싶은 것</small></label><textarea id="pl-a" data-pl="a" rows="3" maxlength="600">' + esc(pl.a) + '</textarea></div>'
         + '<div class="pl"><label for="pl-b">1달 뒤 내 모습<small>오픈 한 달 뒤 우리 매장</small></label><textarea id="pl-b" data-pl="b" rows="2" maxlength="600">' + esc(pl.b) + '</textarea></div>'
         + '<div class="pl box"><label for="pl-c">1년 후 나에게<small>1년 뒤의 나에게 쓰는 편지</small></label><textarea id="pl-c" data-pl="c" rows="4" maxlength="1000">' + esc(pl.c) + '</textarea></div>'
@@ -898,14 +979,15 @@ main.pages{flex:1;padding:12px 12px 100px}
     p16: function () {
       var t = S.t, c = t.cert;
       var ribbon = '<svg class="ribbon" viewBox="0 0 100 60" aria-hidden="true"><path d="M14 0 L34 0 L30 60 L20 48 L8 58 Z" fill="#4E352A"/><path d="M66 0 L86 0 L92 58 L80 48 L70 60 Z" fill="#FFC62D" stroke="#4E352A" stroke-width="1.2"/></svg>';
-      return '<section class="pg">' + head('', '수료 인증', '16') + '<div class="cert"><h2>Certificate<br>of Completion</h2>'
+      var cn = CN(), cname = isBasic() ? '가맹점 기초과정' : course().c;
+      return '<section class="pg">' + head('', cn + ' 인증', pno('16')) + '<div class="cert"><h2>Certificate<br>of Completion</h2>'
         + '<div class="who"><span>성명</span><span>' + esc(t.name) + '</span><span>점포명</span><span>' + esc(t.store) + '</span></div>'
-        + '<p class="en">This certifies that the above-named has completed the bhc Basic Course.</p>'
-        + '<p class="ko">위 사람은 bhc 가맹점 기초과정을<br>수료하였음을 인증합니다.</p>'
-        + '<div class="who date"><span>수료일</span><span>' + (c ? esc(PP.day(c.at)) : '<span class="tbd">수료 인증 때 함께 나와요</span>') + '</span></div>'
+        + '<p class="en">This certifies that the above-named has completed the bhc ' + (isBasic() ? 'Basic Course' : 'training course') + '.</p>'
+        + '<p class="ko">위 사람은 bhc ' + esc(eul(cname)) + '<br>' + cn + '하였음을 인증합니다.</p>'
+        + '<div class="who date"><span>' + cn + '일</span><span>' + (c ? esc(PP.day(c.at)) : '<span class="tbd">' + cn + ' 인증 때 함께 나와요</span>') + '</span></div>'
         + (c ? '<div class="seal-wrap">' + ribbon + PP.seal() + '</div><p class="when">bhc 가맹교육팀</p>'
-          : '<div class="seal-empty">가맹교육팀장이<br>수료 인증을 하면<br>여기에 금장 씰과<br>수료일이 함께 나와요</div>')
-        + '<p class="prm">공식 수료증은 PRM에 업로드되니 확인 부탁드립니다.</p>'
+          : '<div class="seal-empty">가맹교육팀장이<br>' + cn + ' 인증을 하면<br>여기에 금장 씰과<br>' + cn + '일이 함께 나와요</div>')
+        + (isBasic() ? '<p class="prm">공식 수료증은 PRM에 업로드되니 확인 부탁드립니다.</p>' : '')
         + '</div></section>';
     }
   };
@@ -916,7 +998,7 @@ main.pages{flex:1;padding:12px 12px 100px}
   // 실기평가(E)·비어존(B) 사진 전체 인증
   function apOf(key) { var a = S.t.approvals || {}; return /^E\d+$/.test(key) ? a.E : /^B\d+$/.test(key) ? a.B : null; }
   function locked(key) { return !!S.t.cert || !!S.t.stamps[key] || !!apOf(key); }
-  function lockMsg(key) { return S.t.cert ? '수료 인증이 끝나 사진을 바꿀 수 없어요.' : apOf(key) ? '강사님 인증이 끝나 사진을 바꿀 수 없어요.' : '강사님 직인이 찍혀서 사진을 바꿀 수 없어요.'; }
+  function lockMsg(key) { return S.t.cert ? CN() + ' 인증이 끝나 사진을 바꿀 수 없어요.' : apOf(key) ? '강사님 인증이 끝나 사진을 바꿀 수 없어요.' : '강사님 직인이 찍혀서 사진을 바꿀 수 없어요.'; }
   // 재인증 요청: 새 사진을 올렸는지에 따라 안내
   function redoFoot(rd, ph, pend) {
     var fresh = pend.length || ph.some(function (p) { return p.at > rd.at; });
@@ -1141,8 +1223,8 @@ main.pages{flex:1;padding:12px 12px 100px}
   function pageStatus(id) {
     var t = S.t, c = counts();
     if (id === 'p1') return t.profile && t.sign ? ['✔', 1] : ['사진·서명', 0];
-    if (id === 'prac') { var n = PP.PRAC.filter(function (i) { return t.stamps[i[0]]; }).length, rp = redoCount(PP.PRAC); return [n + ' / 3' + (rp ? ' · ↺ ' + rp : ''), n === 3]; }
-    if (id === 'man') { var m = PP.MAN.filter(function (i) { return t.stamps[i[0]]; }).length, rm = redoCount(PP.MAN); return [m + ' / 22' + (rm ? ' · ↺ ' + rm : ''), m === 22]; }
+    if (id === 'prac') { var n = CP.filter(function (i) { return t.stamps[i[0]]; }).length, rp = redoCount(CP); return [n + ' / ' + CP.length + (rp ? ' · ↺ ' + rp : ''), n === CP.length]; }
+    if (id === 'man') { var m = CM.filter(function (i) { return t.stamps[i[0]]; }).length, rm = redoCount(CM); return [m + ' / ' + CM.length + (rm ? ' · ↺ ' + rm : ''), m === CM.length]; }
     var ap = t.approvals || {};
     var rd = t.redo || {};
     if (id === 'eval') return [ap.E ? '✔ 합격' : rd.E ? '↺ 재인증' : c.ev + '장', !!ap.E];
@@ -1169,9 +1251,9 @@ main.pages{flex:1;padding:12px 12px 100px}
       + '<div class="m-btns"><button class="btn pri" type="button" data-act="logout-now" data-focus>처음 화면으로</button><button class="btn" type="button" data-act="close">닫기</button></div>');
   }
   function congrats() {
-    openModal('<div class="congrats"><p class="m-eb">bhc 가맹점 기초과정</p><h2>수료를 축하합니다!</h2>' + PP.seal().replace('class="seal"', 'class="seal pop"')
-      + '<p>가맹교육팀장이 수료 인증을 했어요. 여권 마지막 쪽에 금장 씰이 찍혔어요.</p></div>'
-      + '<div class="m-btns"><button class="btn pri" type="button" data-act="to16" data-focus>수료 인증 보기</button></div>');
+    openModal('<div class="congrats"><p class="m-eb">bhc ' + esc(isBasic() ? '가맹점 기초과정' : course().c) + '</p><h2>' + CN() + '를 축하합니다!</h2>' + PP.seal().replace('class="seal"', 'class="seal pop"')
+      + '<p>가맹교육팀장이 ' + CN() + ' 인증을 했어요. 여권 마지막 쪽에 금장 씰이 찍혔어요.</p></div>'
+      + '<div class="m-btns"><button class="btn pri" type="button" data-act="to16" data-focus>' + CN() + ' 인증 보기</button></div>');
   }
 
   /* 아래에서 올라오는 창 */
