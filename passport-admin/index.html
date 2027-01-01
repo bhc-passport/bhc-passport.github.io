@@ -9,7 +9,7 @@ sessionStorage.setItem('pp-moved','1');}catch(e){}try{history.replaceState(null,
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>여권관리 · bhc 조리 수료 여권 관리자</title>
-<meta name="description" content="bhc 조리 수료 여권 관리자 — 교육생 사진 확인, 직인, 실기평가·비어존·사이드 메뉴 인증, 수료 인증">
+<meta name="description" content="bhc 조리 수료 여권 관리자 — 교육생 사진 확인, 직인, 실기평가·사이드 메뉴·비어존 인증, 수료 인증">
 <meta name="author" content="diningbrands">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#4E352A">
@@ -373,7 +373,7 @@ body{background:#F1ECE4}
       var pill = x.cert ? '<span class="pill ok">✔ ' + cnOf(CO) + '</span>' : '<span class="pill wait">진행 중</span>';
       return '<button class="tr" type="button" data-id="' + esc(x.id) + '"><span class="av">' + (x.profile ? '<img src="' + esc(PP.thumb(x.profile, 160)) + '" alt="" loading="lazy">' : esc(x.name.charAt(0))) + '</span>'
         + '<span class="tr-m"><b>' + esc(x.store) + '</b><span class="s">' + esc([x.name, x.type, x.kind].filter(Boolean).join(' · ')) + '</span>'
-        + '<span class="mini">' + (NI ? '<span>직인 ' + x.stamps + '/' + NI + '</span><span class="pbar"><i style="width:' + Math.round(x.stamps / NI * 100) + '%"></i></span>' : '') + '<span>사진 ' + x.photos + '</span>' + (x.apE ? '<span style="color:var(--ok)">실기 ✔</span>' : '') + (x.apB ? '<span style="color:var(--ok)">비어존 ✔</span>' : '') + (x.apD ? '<span style="color:var(--ok)">사이드 ✔</span>' : '') + (x.rd ? '<span style="color:#B4530F">재인증 ' + x.rd + '</span>' : '') + '</span>'
+        + '<span class="mini">' + (NI ? '<span>직인 ' + x.stamps + '/' + NI + '</span><span class="pbar"><i style="width:' + Math.round(x.stamps / NI * 100) + '%"></i></span>' : '') + '<span>사진 ' + x.photos + '</span>' + (x.apE ? '<span style="color:var(--ok)">실기 ✔</span>' : '') + (x.apD ? '<span style="color:var(--ok)">사이드 ✔</span>' : '') + (x.apB ? '<span style="color:var(--ok)">비어존 ✔</span>' : '') + (x.rd ? '<span style="color:#B4530F">재인증 ' + x.rd + '</span>' : '') + '</span>'
         + (x.ready && !x.cert ? '<span class="wait-n">확인 기다리는 항목 ' + x.ready + '개</span>' : '') + '</span>' + pill + '</button>';
     }).join('');
   }
@@ -673,8 +673,8 @@ body{background:#F1ECE4}
     var t = S.cur.t, y = window.scrollY;
     var co = courseT(t), NI = coItems(co).length, hE = coHas(co, 'eval'), hB = coHas(co, 'beer'), hD = coHas(co, 'side'), ap = t.approvals || {}, tabs = [];
     if (NI) tabs.push(['items', (co.k === 'basic' ? '실습·매뉴얼' : '실습') + '<br>' + t.nStamps + '/' + NI]);
-    var pn = [hE ? '실기' : '', hB ? '비어존' : '', hD ? '사이드' : ''].filter(Boolean);
-    if (pn.length) tabs.push(['photos', (pn.length === 1 ? (hE ? '실기평가' : hB ? '비어존' : '사이드 메뉴') : pn.join('·')) + '<br>인증 ' + ((hE && ap.E ? 1 : 0) + (hB && ap.B ? 1 : 0) + (hD && ap.D ? 1 : 0)) + '/' + pn.length]);
+    var pn = [hE ? '실기' : '', hD ? '사이드' : '', hB ? '비어존' : ''].filter(Boolean);
+    if (pn.length) tabs.push(['photos', (pn.length === 1 ? (hE ? '실기평가' : hB ? '비어존' : '사이드 메뉴') : pn.join('·')) + '<br>인증 ' + ((hE && ap.E ? 1 : 0) + (hD && ap.D ? 1 : 0) + (hB && ap.B ? 1 : 0)) + '/' + pn.length]);
     tabs.push(['cert', cnOf(co) + ' 인증'], ['pledge', coHas(co, 'p15') ? '서약·다짐' : '서약']);
     if (!PANEL[S.tab] || !tabs.some(function (b) { return b[0] === S.tab; })) S.tab = tabs[0][0];
     m.innerHTML = '<div class="who"><button class="pf" type="button" ' + (t.profile ? 'data-ph="PF" data-fid="' + esc(t.profile) + '"' : 'disabled') + ' aria-label="여권 사진">' + (t.profile ? '<img src="' + esc(PP.thumb(t.profile, 300)) + '" alt="">' : '사진 없음') + '</button>'
@@ -730,8 +730,8 @@ body{background:#F1ECE4}
       var ev = 0, bz = 0, sd = 0; for (var i = 1; i <= PP.EVAL; i++) if (t.photos['E' + i]) ev++; for (var j = 1; j <= PP.BEER; j++) if (t.photos['B' + j]) bz++; for (var q = 1; q <= PP.SIDE; q++) if (t.photos['D' + q]) sd++;
       var cop = courseT(t);
       return (coHas(cop, 'eval') ? '<div class="sec-t">실기평가 사진<span>' + ev + ' / ' + PP.EVAL + '</span></div>' + apr('E', ev) + grid('E', PP.EVAL, '') : '')
-        + (coHas(cop, 'beer') ? '<div class="sec-t">비어존 제품<span>' + bz + ' / ' + PP.BEER + '</span></div>' + apr('B', bz) + grid('B', PP.BEER, '') : '')
-        + (coHas(cop, 'side') ? '<div class="sec-t">사이드 메뉴<span>' + sd + ' / ' + PP.SIDE + '</span></div>' + apr('D', sd) + grid('D', PP.SIDE, '') : '');
+        + (coHas(cop, 'side') ? '<div class="sec-t">사이드 메뉴<span>' + sd + ' / ' + PP.SIDE + '</span></div>' + apr('D', sd) + grid('D', PP.SIDE, '') : '')
+        + (coHas(cop, 'beer') ? '<div class="sec-t">비어존 제품<span>' + bz + ' / ' + PP.BEER + '</span></div>' + apr('B', bz) + grid('B', PP.BEER, '') : '');
     },
     cert: function (t) {
       var c = t.cert, ap = t.approvals || {};
@@ -744,13 +744,13 @@ body{background:#F1ECE4}
         var miss = [];
         if (NI && t.nStamps < NI) miss.push('직인 ' + t.nStamps + '/' + NI);
         if (coHas(coc, 'eval') && !ap.E) miss.push('실기평가 인증 전');
-        if (coHas(coc, 'beer') && !ap.B) miss.push('비어존 인증 전');
         if (coHas(coc, 'side') && !ap.D) miss.push('사이드 메뉴 인증 전');
+        if (coHas(coc, 'beer') && !ap.B) miss.push('비어존 인증 전');
         h += '<p>인증하면 교육생 여권 마지막 쪽 ' + cn + ' 인증에 금장 씰과 ' + cn + '일이 바로 찍혀요.</p>'
           + (miss.length ? '<p class="check">아직 ' + esc(miss.join(' · ')) + '이에요. 그래도 인증할 수 있어요.</p>' : '<p class="check">' + esc(coc.c) + '에서 할 일이 모두 끝났어요.</p>')
           + '<button class="btn yel" type="button" data-cert="1">' + cn + ' 인증 · 금장 씰 찍기</button>';
       } else {
-        h += '<p>수료 인증(금장 씰)은 팀장만 할 수 있어요. 직인과 실기평가·비어존·사이드 메뉴 인증을 마치면 팀장께 알려 주세요.</p>';
+        h += '<p>수료 인증(금장 씰)은 팀장만 할 수 있어요. 직인과 실기평가·사이드 메뉴·비어존 인증을 마치면 팀장께 알려 주세요.</p>';
       }
       return h + '</div>';
     },
@@ -1059,7 +1059,7 @@ body{background:#F1ECE4}
   }
   /* ───────── 교육과정 (v11): 기수를 만들 때 고르면, 그 기수 교육생 여권에 보이는 쪽 · 실습 항목 · 인증 이름이 달라진다 ───────── */
   var CPRE = {
-    basic: { c: '가맹점 기초과정', pg: ['eval', 'beer', 'side', 'p15', 'mem', 'vid'], it: null, cert: '수료' },
+    basic: { c: '가맹점 기초과정', pg: ['eval', 'side', 'beer', 'p15', 'mem', 'vid'], it: null, cert: '수료' },
     short: { c: '단기 기초교육과정', pg: ['eval', 'mem'], it: [], cert: '이수' },
     hq: { c: '본사 임직원 교육', pg: ['eval', 'mem'], it: [], cert: '이수' },
     kitchen: { c: '직영점 주방인력 교육', pg: ['eval', 'mem'], it: [], cert: '이수' },
@@ -1067,8 +1067,8 @@ body{background:#F1ECE4}
     custom: { c: '', pg: ['eval', 'mem'], it: [], cert: '이수' }
   };
   var CKIND = [['basic', '가맹점 기초과정 (기본 · 전체)'], ['short', '단기 기초교육과정'], ['hq', '본사 임직원 교육'], ['kitchen', '직영점 주방인력'], ['newmenu', '운영과장 신제품 출시 전 교육'], ['custom', '직접 정하기']];
-  var PGN = [['eval', '실기평가 사진'], ['beer', '비어존 사진'], ['side', '사이드 메뉴 사진'], ['p15', '나의 다짐'], ['mem', '추억 사진'], ['vid', '수료 동영상']];
-  var FULL = { k: 'basic', c: '가맹점 기초과정', pg: ['prac', 'man', 'eval', 'beer', 'side', 'p15', 'mem', 'vid', 'p16'], it: PP.ALL.map(function (x) { return x[0]; }), cert: '수료', pl: ['a', 'b', 'c'], pf: true };
+  var PGN = [['eval', '실기평가 사진'], ['side', '사이드 메뉴 사진'], ['beer', '비어존 사진'], ['p15', '나의 다짐'], ['mem', '추억 사진'], ['vid', '수료 동영상']];
+  var FULL = { k: 'basic', c: '가맹점 기초과정', pg: ['prac', 'man', 'eval', 'side', 'beer', 'p15', 'mem', 'vid', 'p16'], it: PP.ALL.map(function (x) { return x[0]; }), cert: '수료', pl: ['a', 'b', 'c'], pf: true };
   var PLN = [['a', '포부'], ['b', '1달 뒤 내 모습'], ['c', '1년 후 나에게']];
   function coOf(name) { for (var i = 0; i < S.cohorts.length; i++) if (S.cohorts[i].name === name && S.cohorts[i].course) return S.cohorts[i].course; return FULL; }
   function courseT(t) { var c = (t && t.course) || coOf(t && t.cohort); PP.setNames(c.mn || S.menuDef); return c; }   // 기수 메뉴 이름 (v15)
