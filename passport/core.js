@@ -62,7 +62,11 @@
     }).then(function (r) { return r.text(); }, function () { throw mk('network'); })
       .then(function (t) {
         var j; try { j = JSON.parse(t); } catch (e) { throw mk('server'); }
-        if (!j || !j.ok) throw mk((j && j.error) || 'server', j);
+        if (!j || !j.ok) {
+          // 교육팀이 지운 여권 (v18): 앱이 이 휴대폰의 여권 정보를 지우도록 알림
+          if (j && j.error === 'gone') { try { window.dispatchEvent(new CustomEvent('pp-gone')); } catch (e) { } }
+          throw mk((j && j.error) || 'server', j);
+        }
         return j;
       });
   };
@@ -112,7 +116,8 @@
     'no photo': '이미 지워진 사진이에요.',
     'no cohort name': '기수 이름을 2자 이상 적어 주세요.',
     'cohort has trainees': '이 기수로 여권을 만든 교육생이 있어요. 한 번 더 확인하고 지워 주세요.',
-    'chief only delete': '교육생이 있는 기수는 팀장만 지울 수 있어요.',
+    'chief only delete': '여권과 교육생이 있는 기수는 팀장만 지울 수 있어요.',
+    'gone': '교육팀이 이 여권을 지웠어요.',
     'chief only cohort': '기수 만들기 · 고치기 · 종료 · 삭제는 팀장만 할 수 있어요.',
     'unknown action': '기록 서버 코드가 예전 버전이에요. 시트의 Apps Script를 새 코드로 바꾸고 새 버전으로 배포해 주세요.'
   };
